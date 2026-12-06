@@ -839,5 +839,3 @@ internal fun QqMusicRecommendationPlaylistCard(
         }
     }
 }
-
-@OptIn(ExperimentalFoundationApi::class)

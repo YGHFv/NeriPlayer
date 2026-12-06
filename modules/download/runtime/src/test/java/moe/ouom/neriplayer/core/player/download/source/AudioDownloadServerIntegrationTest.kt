@@ -130,7 +130,7 @@ class AudioDownloadServerIntegrationTest {
                 )
             )
 
-            val result = AudioDownloadManager.resolveDownloadSourceForAttempt(
+            val result = AudioDownloadManager.preparation.resolveDownloadSourceForAttempt(
                 song = qqSong,
                 downloadAudioQuality = DownloadAudioQualitySelection(
                     neteaseQuality = "standard",
@@ -140,7 +140,7 @@ class AudioDownloadServerIntegrationTest {
                 ),
                 isYouTubeMusic = false,
                 isBili = false,
-                state = AudioDownloadManager.DownloadExecutionAttemptState()
+                state = DownloadExecutionAttemptState()
             )
 
             assertEquals(

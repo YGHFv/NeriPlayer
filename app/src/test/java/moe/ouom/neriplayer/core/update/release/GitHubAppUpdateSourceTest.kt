@@ -46,7 +46,7 @@ class GitHubAppUpdateSourceTest {
     @Test
     fun `release channel reads the latest release, its metadata and delta manifest`() = runTest {
         routes = mapOf(
-            "/repos/cwuom/NeriPlayer/releases/latest" to json(release("NeriPlayer-bbbb", withManifest = true)),
+            "/repos/YGHFv/NeriPlayer/releases/latest" to json(release("NeriPlayer-bbbb", withManifest = true)),
             "/assets/build-metadata.json" to json(METADATA),
             "/assets/delta-manifest.json" to json("""{"build_uuid":"uuid","patches":[]}""")
         )
@@ -64,10 +64,10 @@ class GitHubAppUpdateSourceTest {
     @Test
     fun `nightly and ci channels use the release list and the rolling ci tag`() = runTest {
         routes = mapOf(
-            "/repos/cwuom/NeriPlayer/releases?per_page=20" to json(
+            "/repos/YGHFv/NeriPlayer/releases?per_page=20" to json(
                 "[${release("NeriPlayer-aaaa")},${release("nightly-cccc")}]"
             ),
-            "/repos/cwuom/NeriPlayer/releases/tags/ci-build" to json(release("ci-build")),
+            "/repos/YGHFv/NeriPlayer/releases/tags/ci-build" to json(release("ci-build")),
             "/assets/build-metadata.json" to json(METADATA)
         )
 
@@ -82,18 +82,18 @@ class GitHubAppUpdateSourceTest {
         assertError(AppUpdateError.NoRelease, AppUpdateChannel.Ci)
 
         routes = mapOf(
-            "/repos/cwuom/NeriPlayer/releases/latest" to MockResponse.Builder().code(403)
+            "/repos/YGHFv/NeriPlayer/releases/latest" to MockResponse.Builder().code(403)
                 .addHeader("x-ratelimit-remaining", "0").build()
         )
         assertError(AppUpdateError.RateLimited, AppUpdateChannel.Release)
 
         routes = mapOf(
-            "/repos/cwuom/NeriPlayer/releases/latest" to json(release("NeriPlayer-bbbb")),
+            "/repos/YGHFv/NeriPlayer/releases/latest" to json(release("NeriPlayer-bbbb")),
             "/assets/build-metadata.json" to json("""{"build_uuid": 3}""")
         )
         assertError(AppUpdateError.InvalidMetadata, AppUpdateChannel.Release)
 
-        routes = mapOf("/repos/cwuom/NeriPlayer/releases/latest" to MockResponse(code = 502))
+        routes = mapOf("/repos/YGHFv/NeriPlayer/releases/latest" to MockResponse(code = 502))
         assertError(AppUpdateError.Network, AppUpdateChannel.Release)
     }
 
@@ -101,9 +101,9 @@ class GitHubAppUpdateSourceTest {
     fun `latest master CI run skips runs whose APK artifact expired`() = runTest {
         val runs = """{"workflow_runs":[${run(2, "bbbb")},${run(1, "aaaa")}]}"""
         routes = mapOf(
-            "/repos/cwuom/NeriPlayer/actions/workflows/android_ci.yml/runs?branch=master&event=push&status=success&per_page=3" to json(runs),
-            "/repos/cwuom/NeriPlayer/actions/runs/2/artifacts" to json("""{"artifacts":[{"name":"neri-apk","expired":true}]}"""),
-            "/repos/cwuom/NeriPlayer/actions/runs/1/artifacts" to json("""{"artifacts":[{"name":"gradle-test-reports"},{"name":"neri-apk","expired":false}]}""")
+            "/repos/YGHFv/NeriPlayer/actions/workflows/android_ci.yml/runs?branch=master&event=push&status=success&per_page=3" to json(runs),
+            "/repos/YGHFv/NeriPlayer/actions/runs/2/artifacts" to json("""{"artifacts":[{"name":"neri-apk","expired":true}]}"""),
+            "/repos/YGHFv/NeriPlayer/actions/runs/1/artifacts" to json("""{"artifacts":[{"name":"gradle-test-reports"},{"name":"neri-apk","expired":false}]}""")
         )
 
         assertEquals("aaaa", source().latestSuccessfulRun()?.headSha)
@@ -112,7 +112,7 @@ class GitHubAppUpdateSourceTest {
     @Test
     fun `unreadable delta manifest falls back to full packages`() = runTest {
         routes = mapOf(
-            "/repos/cwuom/NeriPlayer/releases/latest" to json(release("NeriPlayer-bbbb", withManifest = true)),
+            "/repos/YGHFv/NeriPlayer/releases/latest" to json(release("NeriPlayer-bbbb", withManifest = true)),
             "/assets/build-metadata.json" to json(METADATA),
             "/assets/delta-manifest.json" to MockResponse(code = 500)
         )

@@ -186,18 +186,7 @@ internal fun SettingsAudioQualitySection(
                 onHighlightFinished = onHighlightFinished
             )
 
-            AudioQualityListItem(
-                setting = AutoSettingsMetadata.requireSetting(
-                    AutoSettingsKeys.QQ_MUSIC_AUDIO_QUALITY
-                ),
-                valueLabel = qqMusicQualityLabel,
-                preferredQuality = qqMusicPreferredQuality,
-                iconRes = AppR.drawable.ic_qq_music,
-                onClick = { onShowQqMusicQualityDialogChange(true) },
-                highlightTargetId = highlightTargetId,
-                highlightPulse = highlightPulse,
-                onHighlightFinished = onHighlightFinished
-            )
+            QqQualityListItem(qqMusicQualityLabel, qqMusicPreferredQuality, onShowQqMusicQualityDialogChange, highlightTargetId, highlightPulse, onHighlightFinished)
 
             AudioQualityListItem(
                 setting = AutoSettingsMetadata.requireSetting(AutoSettingsKeys.BILI_AUDIO_QUALITY),
@@ -328,37 +317,8 @@ internal fun SettingsAudioQualitySection(
         )
     }
 
-    if (showYouTubeQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.quality_youtube_default),
-            selectedValue = youtubePreferredQuality,
-            options = listOf(
-                "low" to stringResource(CoreCommonR.string.settings_audio_quality_standard),
-                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
-                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
-                "very_high" to stringResource(CoreCommonR.string.quality_very_high)
-            ),
-            onDismiss = { onShowYouTubeQualityDialogChange(false) },
-            onSelect = { level ->
-                onYouTubeQualityChange(level)
-                onShowYouTubeQualityDialogChange(false)
-            }
-        )
-    }
-
-    if (showQqMusicQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.quality_qq_music_default),
-            selectedValue = qqMusicPreferredQuality,
-            options = qqMusicQualityOptions(),
-            onDismiss = { onShowQqMusicQualityDialogChange(false) },
-            onSelect = { level ->
-                onQqMusicQualityChange(level)
-                onShowQqMusicQualityDialogChange(false)
-            }
-        )
-    }
-
+YouTubeQualityDialog(showYouTubeQualityDialog, youtubePreferredQuality, onShowYouTubeQualityDialogChange, onYouTubeQualityChange)
+QqDefaultQualityDialog(showQqMusicQualityDialog, qqMusicPreferredQuality, onShowQqMusicQualityDialogChange, onQqMusicQualityChange)
     if (showBiliQualityDialog) {
         QualityOptionsDialog(
             title = stringResource(CoreCommonR.string.quality_bili_default),
@@ -407,37 +367,8 @@ internal fun SettingsAudioQualitySection(
         )
     }
 
-    if (showMobileDataYouTubeQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.settings_mobile_data_youtube_audio_quality),
-            selectedValue = mobileDataYouTubeAudioQuality,
-            options = listOf(
-                "low" to stringResource(CoreCommonR.string.settings_audio_quality_standard),
-                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
-                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
-                "very_high" to stringResource(CoreCommonR.string.quality_very_high)
-            ),
-            onDismiss = { onShowMobileDataYouTubeQualityDialogChange(false) },
-            onSelect = { level ->
-                onMobileDataYouTubeAudioQualityChange(level)
-                onShowMobileDataYouTubeQualityDialogChange(false)
-            }
-        )
-    }
-
-    if (showMobileDataQqMusicQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.settings_mobile_data_qq_music_audio_quality),
-            selectedValue = mobileDataQqMusicAudioQuality,
-            options = qqMusicQualityOptions(),
-            onDismiss = { onShowMobileDataQqMusicQualityDialogChange(false) },
-            onSelect = { level ->
-                onMobileDataQqMusicAudioQualityChange(level)
-                onShowMobileDataQqMusicQualityDialogChange(false)
-            }
-        )
-    }
-
+MobileYouTubeQualityDialog(showMobileDataYouTubeQualityDialog, mobileDataYouTubeAudioQuality, onShowMobileDataYouTubeQualityDialogChange, onMobileDataYouTubeAudioQualityChange)
+QqMobileQualityDialog(showMobileDataQqMusicQualityDialog, mobileDataQqMusicAudioQuality, onShowMobileDataQqMusicQualityDialogChange, onMobileDataQqMusicAudioQualityChange)
     if (showMobileDataBiliQualityDialog) {
         QualityOptionsDialog(
             title = stringResource(CoreCommonR.string.settings_mobile_data_bili_audio_quality),
@@ -556,4 +487,119 @@ private fun AudioQualityNoticeDialog(
             }
         }
     )
+}
+
+@Composable
+private fun YouTubeQualityDialog(
+    showYouTubeQualityDialog: Boolean,
+    youtubePreferredQuality: String,
+    onShowYouTubeQualityDialogChange: (Boolean) -> Unit,
+    onYouTubeQualityChange: (String) -> Unit,
+): Unit {
+    if (showYouTubeQualityDialog) {
+        QualityOptionsDialog(
+            title = stringResource(CoreCommonR.string.quality_youtube_default),
+            selectedValue = youtubePreferredQuality,
+            options = listOf(
+                "low" to stringResource(CoreCommonR.string.settings_audio_quality_standard),
+                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
+                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
+                "very_high" to stringResource(CoreCommonR.string.quality_very_high)
+            ),
+            onDismiss = { onShowYouTubeQualityDialogChange(false) },
+            onSelect = { level ->
+                onYouTubeQualityChange(level)
+                onShowYouTubeQualityDialogChange(false)
+            }
+        )
+    }
+}
+
+@Composable
+private fun MobileYouTubeQualityDialog(
+    showMobileDataYouTubeQualityDialog: Boolean,
+    mobileDataYouTubeAudioQuality: String,
+    onShowMobileDataYouTubeQualityDialogChange: (Boolean) -> Unit,
+    onMobileDataYouTubeAudioQualityChange: (String) -> Unit,
+): Unit {
+    if (showMobileDataYouTubeQualityDialog) {
+        QualityOptionsDialog(
+            title = stringResource(CoreCommonR.string.settings_mobile_data_youtube_audio_quality),
+            selectedValue = mobileDataYouTubeAudioQuality,
+            options = listOf(
+                "low" to stringResource(CoreCommonR.string.settings_audio_quality_standard),
+                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
+                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
+                "very_high" to stringResource(CoreCommonR.string.quality_very_high)
+            ),
+            onDismiss = { onShowMobileDataYouTubeQualityDialogChange(false) },
+            onSelect = { level ->
+                onMobileDataYouTubeAudioQualityChange(level)
+                onShowMobileDataYouTubeQualityDialogChange(false)
+            }
+        )
+    }
+}
+
+@Composable
+private fun QqDefaultQualityDialog(
+    showQqMusicQualityDialog: Boolean,
+    qqMusicPreferredQuality: String,
+    onShowQqMusicQualityDialogChange: (Boolean) -> Unit,
+    onQqMusicQualityChange: (String) -> Unit,
+): Unit {
+    if (showQqMusicQualityDialog) {
+        QualityOptionsDialog(
+            title = stringResource(CoreCommonR.string.quality_qq_music_default),
+            selectedValue = qqMusicPreferredQuality,
+            options = qqMusicQualityOptions(),
+            onDismiss = { onShowQqMusicQualityDialogChange(false) },
+            onSelect = { level ->
+                onQqMusicQualityChange(level)
+                onShowQqMusicQualityDialogChange(false)
+            }
+        )
+    }
+}
+
+@Composable
+private fun QqMobileQualityDialog(
+    showMobileDataQqMusicQualityDialog: Boolean,
+    mobileDataQqMusicAudioQuality: String,
+    onShowMobileDataQqMusicQualityDialogChange: (Boolean) -> Unit,
+    onMobileDataQqMusicAudioQualityChange: (String) -> Unit,
+): Unit {
+    if (showMobileDataQqMusicQualityDialog) {
+        QualityOptionsDialog(
+            title = stringResource(CoreCommonR.string.settings_mobile_data_qq_music_audio_quality),
+            selectedValue = mobileDataQqMusicAudioQuality,
+            options = qqMusicQualityOptions(),
+            onDismiss = { onShowMobileDataQqMusicQualityDialogChange(false) },
+            onSelect = { level ->
+                onMobileDataQqMusicAudioQualityChange(level)
+                onShowMobileDataQqMusicQualityDialogChange(false)
+            }
+        )
+    }
+}
+
+@Composable
+private fun QqQualityListItem(
+    qqMusicQualityLabel: String, qqMusicPreferredQuality: String,
+    onShowQqMusicQualityDialogChange: (Boolean) -> Unit,
+    highlightTargetId: String?, highlightPulse: Int, onHighlightFinished: (() -> Unit)?
+) {
+    AudioQualityListItem(
+        setting = AutoSettingsMetadata.requireSetting(
+            AutoSettingsKeys.QQ_MUSIC_AUDIO_QUALITY
+        ),
+        valueLabel = qqMusicQualityLabel,
+        preferredQuality = qqMusicPreferredQuality,
+        iconRes = AppR.drawable.ic_qq_music,
+        onClick = { onShowQqMusicQualityDialogChange(true) },
+        highlightTargetId = highlightTargetId,
+        highlightPulse = highlightPulse,
+        onHighlightFinished = onHighlightFinished
+    )
+
 }

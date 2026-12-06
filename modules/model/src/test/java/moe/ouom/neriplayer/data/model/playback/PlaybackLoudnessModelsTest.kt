@@ -34,6 +34,7 @@ class PlaybackLoudnessModelsTest {
         assertEquals(2, offsets.offsetDbFor(PlaybackAudioSource.YOUTUBE_MUSIC))
         assertEquals(-3, offsets.offsetDbFor(PlaybackAudioSource.LOCAL))
         assertEquals(-3, offsets.offsetDbFor(PlaybackAudioSource.SUBSONIC))
+        assertEquals(0, offsets.offsetDbFor(PlaybackAudioSource.QQ_MUSIC))
         assertEquals(0, offsets.offsetDbFor(null))
         assertEquals(6, PlaybackLoudnessSourceOffsets(bilibiliDb = 40).offsetDbFor(PlaybackAudioSource.BILIBILI))
     }

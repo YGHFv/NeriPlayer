@@ -63,6 +63,7 @@ private data class SearchSessionKey(
 class QQMusicSearchApi(
     private val client: OkHttpClient,
     private val debugLogging: Boolean = false,
+    private val retryBackoffMs: Long = 500L,
     private val authProvider: () -> QQMusicAuthBundle = { QQMusicAuthBundle() }
 ) : NativeLyricSearchApi {
 
@@ -117,7 +118,6 @@ class QQMusicSearchApi(
 
             try {
                 val songs = searchDesktop(normalizedKeyword, normalizedPage, auth)
-                if (songs.isEmpty() && normalizedPage == 1) throw QQMusicResponseException("Empty desktop result; checking web search")
                 pinnedSearchBackends[sessionKey] = SearchBackend.DESKTOP
                 songs
             } catch (error: CancellationException) {
@@ -213,6 +213,9 @@ class QQMusicSearchApi(
         val total = meta.flexibleLong("sum", "total")
         if (page > 1 && entries.length() == 0 && total <= 0L) {
             throw IOException("QQ desktop search lost its pagination total")
+        }
+        if (entries.length() == 0 && total <= 0L && page == 1) {
+            throw QQMusicResponseException("Empty desktop result; checking web search")
         }
         return buildList {
             for (index in 0 until entries.length()) {
@@ -351,6 +354,7 @@ class QQMusicSearchApi(
             ).toString()
 
         val url = "https://u.y.qq.com/cgi-bin/musicu.fcg".toHttpUrl().newBuilder()
+            .addQueryParameter("format", "json")
             .addQueryParameter("data", detailRequestData)
             .build()
 
@@ -448,10 +452,19 @@ class QQMusicSearchApi(
 
     @Throws(IOException::class)
     private suspend fun executeRequest(request: Request, asBytes: Boolean = false): Any {
-        return client.newCall(request).awaitResponse { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val body = response.body
-            if (asBytes) body.bytes() else body.string()
+        var attempt = 0
+        while (true) {
+            try {
+                return client.newCall(request).awaitResponse { response ->
+                    if (!response.isSuccessful) throw QQMusicHttpException(response.code)
+                    if (asBytes) response.body.bytes() else response.body.string()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: IOException) {
+                if ((error is QQMusicHttpException && !error.isRetryable) || attempt >= 2) throw error
+                delay(retryBackoffMs * (1L shl attempt++))
+            }
         }
     }
 

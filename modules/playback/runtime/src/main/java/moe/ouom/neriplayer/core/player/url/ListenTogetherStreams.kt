@@ -634,7 +634,7 @@ internal class ListenTogetherStreams(
             listenTogetherPlaybackSource(song) == PlaybackAudioSource.QQ_MUSIC -> buildListenTogetherFallbackAudioInfo(
                 source = PlaybackAudioSource.QQ_MUSIC,
                 preferredQualityKey = trafficAwarePlaybackQuality.effectiveQqMusicQuality(),
-                getLocalizedString = getLocalizedString
+                getLocalizedString = { port.getLocalizedString(it) }
             )
             else -> buildListenTogetherFallbackAudioInfo(
                 source = PlaybackAudioSource.NETEASE,

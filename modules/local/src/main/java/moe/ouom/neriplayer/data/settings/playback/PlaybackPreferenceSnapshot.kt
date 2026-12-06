@@ -235,36 +235,7 @@ private fun persistNormalizedPlaybackPreferenceSnapshot(
         .edit {
             putBoolean(PLAYBACK_SNAPSHOT_READY_KEY, true)
                 .putInt(PLAYBACK_SNAPSHOT_SCHEMA_VERSION_KEY, PLAYBACK_SNAPSHOT_SCHEMA_VERSION)
-                .putString(PLAYBACK_AUDIO_QUALITY_KEY, normalizedSnapshot.audioQuality)
-                .putString(
-                    PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.youtubeAudioQuality
-                )
-                .putString(PLAYBACK_BILI_AUDIO_QUALITY_KEY, normalizedSnapshot.biliAudioQuality)
-                .putString(
-                    PLAYBACK_QQ_MUSIC_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.qqMusicAudioQuality
-                )
-                .putBoolean(
-                    PLAYBACK_MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataFollowDefaultAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataNeteaseAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataYouTubeAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataBiliAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_QQ_MUSIC_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataQqMusicAudioQuality
-                )
+                .putPlaybackQualitySnapshot(normalizedSnapshot)
                 .putBoolean(PLAYBACK_KEEP_PROGRESS_KEY, normalizedSnapshot.keepLastPlaybackProgress)
                 .putBoolean(
                     PLAYBACK_REMEMBER_LONG_FORM_PROGRESS_KEY,
@@ -521,38 +492,7 @@ private fun SharedPreferences.toCachedPlaybackPreferenceSnapshot(): PlaybackPref
         null
     )
     val usbExclusivePreferences = prefs.readUsbExclusivePreferences()
-    return PlaybackPreferenceSnapshot(
-        audioQuality = prefs.stringOr(PLAYBACK_AUDIO_QUALITY_KEY, "exhigh"),
-        youtubeAudioQuality = prefs.stringOr(PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY, "high"),
-        biliAudioQuality = prefs.stringOr(PLAYBACK_BILI_AUDIO_QUALITY_KEY, "high"),
-        qqMusicAudioQuality = normalizeQQMusicAudioQuality(
-            prefs.getString(PLAYBACK_QQ_MUSIC_AUDIO_QUALITY_KEY, null)
-        ),
-        mobileDataFollowDefaultAudioQuality = prefs.cachedMobileDataFollowsDefaultQuality(legacyMobileDataQuality),
-        mobileDataNeteaseAudioQuality = normalizeMobileDataNeteaseAudioQuality(
-            prefs.storedStringOr(
-                PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY,
-                DEFAULT_MOBILE_DATA_NETEASE_AUDIO_QUALITY,
-                resolveLegacyMobileDataNeteaseAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataYouTubeAudioQuality = normalizeMobileDataYouTubeAudioQuality(
-            prefs.storedStringOr(
-                PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY,
-                DEFAULT_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY,
-                resolveLegacyMobileDataYouTubeAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataBiliAudioQuality = normalizeMobileDataBiliAudioQuality(
-            prefs.storedStringOr(
-                PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY,
-                DEFAULT_MOBILE_DATA_BILI_AUDIO_QUALITY,
-                resolveLegacyMobileDataBiliAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataQqMusicAudioQuality = normalizeMobileDataQqMusicAudioQuality(
-            prefs.getString(PLAYBACK_MOBILE_DATA_QQ_MUSIC_AUDIO_QUALITY_KEY, null)
-        ),
+    return prefs.cachedQualitySnapshot(legacyMobileDataQuality).copy(
         keepLastPlaybackProgress = prefs.getBoolean(PLAYBACK_KEEP_PROGRESS_KEY, true),
         rememberLongFormPlaybackProgress = prefs.getBoolean(
             PLAYBACK_REMEMBER_LONG_FORM_PROGRESS_KEY,
@@ -766,5 +706,75 @@ fun PlaybackPreferenceSnapshot.toPlaybackSoundConfig(): PlaybackSoundConfig {
         pitch = normalizedSnapshot.playbackPitch,
         volumeBalance = normalizedSnapshot.playbackVolumeBalance,
         volumeNormalizationEnabled = normalizedSnapshot.playbackVolumeNormalizationEnabled
+    )
+}
+
+private fun SharedPreferences.Editor.putPlaybackQualitySnapshot(normalizedSnapshot: PlaybackPreferenceSnapshot): SharedPreferences.Editor =
+    this
+        .putString(PLAYBACK_AUDIO_QUALITY_KEY, normalizedSnapshot.audioQuality)
+        .putString(
+            PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.youtubeAudioQuality
+        )
+        .putString(PLAYBACK_BILI_AUDIO_QUALITY_KEY, normalizedSnapshot.biliAudioQuality)
+        .putString(
+            PLAYBACK_QQ_MUSIC_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.qqMusicAudioQuality
+        )
+        .putBoolean(
+            PLAYBACK_MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.mobileDataFollowDefaultAudioQuality
+        )
+        .putString(
+            PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.mobileDataNeteaseAudioQuality
+        )
+        .putString(
+            PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.mobileDataYouTubeAudioQuality
+        )
+        .putString(
+            PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.mobileDataBiliAudioQuality
+        )
+        .putString(
+            PLAYBACK_MOBILE_DATA_QQ_MUSIC_AUDIO_QUALITY_KEY,
+            normalizedSnapshot.mobileDataQqMusicAudioQuality
+        )
+
+private fun SharedPreferences.cachedQualitySnapshot(legacyMobileDataQuality: String?): PlaybackPreferenceSnapshot {
+    val prefs = this
+    return PlaybackPreferenceSnapshot(
+        audioQuality = prefs.stringOr(PLAYBACK_AUDIO_QUALITY_KEY, "exhigh"),
+        youtubeAudioQuality = prefs.stringOr(PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY, "high"),
+        biliAudioQuality = prefs.stringOr(PLAYBACK_BILI_AUDIO_QUALITY_KEY, "high"),
+        qqMusicAudioQuality = normalizeQQMusicAudioQuality(
+            prefs.getString(PLAYBACK_QQ_MUSIC_AUDIO_QUALITY_KEY, null)
+        ),
+        mobileDataFollowDefaultAudioQuality = prefs.cachedMobileDataFollowsDefaultQuality(legacyMobileDataQuality),
+        mobileDataNeteaseAudioQuality = normalizeMobileDataNeteaseAudioQuality(
+            prefs.storedStringOr(
+                PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY,
+                DEFAULT_MOBILE_DATA_NETEASE_AUDIO_QUALITY,
+                resolveLegacyMobileDataNeteaseAudioQuality(legacyMobileDataQuality)
+            )
+        ),
+        mobileDataYouTubeAudioQuality = normalizeMobileDataYouTubeAudioQuality(
+            prefs.storedStringOr(
+                PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY,
+                DEFAULT_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY,
+                resolveLegacyMobileDataYouTubeAudioQuality(legacyMobileDataQuality)
+            )
+        ),
+        mobileDataBiliAudioQuality = normalizeMobileDataBiliAudioQuality(
+            prefs.storedStringOr(
+                PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY,
+                DEFAULT_MOBILE_DATA_BILI_AUDIO_QUALITY,
+                resolveLegacyMobileDataBiliAudioQuality(legacyMobileDataQuality)
+            )
+        ),
+        mobileDataQqMusicAudioQuality = normalizeMobileDataQqMusicAudioQuality(
+            prefs.getString(PLAYBACK_MOBILE_DATA_QQ_MUSIC_AUDIO_QUALITY_KEY, null)
+        )
     )
 }

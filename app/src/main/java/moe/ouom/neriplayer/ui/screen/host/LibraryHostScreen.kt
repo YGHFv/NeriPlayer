@@ -523,29 +523,13 @@ internal fun LibraryHostScreen(
                                 skipDetailCloseAnimation = false
                                 captureLibraryScrollPosition(LibraryScrollSource.Local)
                                 openLibrarySelectedItem(LibrarySelectedItem.Local(playlist.id))
-                                AppContainer.launchBackgroundIo {
-                                    AppContainer.playlistUsageRepo.recordOpen(
-                                        id = playlist.id,
-                                        name = playlist.name,
-                                        picUrl = playlist.displayCoverUrl(context),
-                                        trackCount = playlist.songs.size,
-                                        source = "local"
-                                    )
-                                }
+                                recordHostPlaylistOpen(playlist.id, playlist.name, playlist.displayCoverUrl(context), playlist.songs.size, "local")
                             },
                             onLocalArtistClick = { artist ->
                                 skipDetailCloseAnimation = false
                                 captureLibraryScrollPosition(LibraryScrollSource.Local)
                                 openLibrarySelectedItem(LibrarySelectedItem.LocalArtist(artist.name))
-                                AppContainer.launchBackgroundIo {
-                                    AppContainer.playlistUsageRepo.recordOpen(
-                                        id = artist.id,
-                                        name = artist.name,
-                                        picUrl = artist.displayCoverUrl(context),
-                                        trackCount = artist.songs.size,
-                                        source = PlaylistUsageRepository.SOURCE_LOCAL_ARTIST
-                                    )
-                                }
+                                recordHostPlaylistOpen(artist.id, artist.name, artist.displayCoverUrl(context), artist.songs.size, PlaylistUsageRepository.SOURCE_LOCAL_ARTIST)
                             },
                             onHotPlaylistClick = { period ->
                                 skipDetailCloseAnimation = false
@@ -565,15 +549,7 @@ internal fun LibraryHostScreen(
                                     )
                                 )
                                 openLibrarySelectedItem(LibrarySelectedItem.Netease(playlist))
-                                AppContainer.launchBackgroundIo {
-                                    AppContainer.playlistUsageRepo.recordOpen(
-                                        id = playlist.id,
-                                        name = playlist.name,
-                                        picUrl = playlist.picUrl,
-                                        trackCount = playlist.trackCount,
-                                        source = "netease"
-                                    )
-                                }
+                                recordHostPlaylistOpen(playlist.id, playlist.name, playlist.picUrl, playlist.trackCount, "netease")
                             },
                             onNeteaseCloudClick = {
                                 skipDetailCloseAnimation = false
@@ -593,15 +569,7 @@ internal fun LibraryHostScreen(
                                     )
                                 )
                                 openLibrarySelectedItem(LibrarySelectedItem.NeteaseAlbum(album))
-                                AppContainer.launchBackgroundIo {
-                                    AppContainer.playlistUsageRepo.recordOpen(
-                                        id = album.id,
-                                        name = album.name,
-                                        picUrl = album.picUrl,
-                                        trackCount = album.size,
-                                        source = "neteaseAlbum"
-                                    )
-                                }
+                                recordHostPlaylistOpen(album.id, album.name, album.picUrl, album.size, "neteaseAlbum")
                             },
                             onNeteaseArtistClick = { artist ->
                                 captureLibraryScrollPosition(LibraryScrollSource.Favorite)
@@ -671,19 +639,8 @@ internal fun LibraryHostScreen(
                             onQqMusicPlaylistClick = { playlist ->
                                 skipDetailCloseAnimation = false
                                 captureLibraryScrollPosition(LibraryScrollSource.QqMusic)
-                                openAfterNeteaseCoverWarmup(
-                                    playlist.coverUrl,
-                                    LibrarySelectedItem.QqMusic(playlist)
-                                )
-                                AppContainer.launchBackgroundIo {
-                                    AppContainer.playlistUsageRepo.recordOpen(
-                                        id = playlist.id,
-                                        name = playlist.title,
-                                        picUrl = playlist.coverUrl,
-                                        trackCount = playlist.trackCount,
-                                        source = "qqMusic"
-                                    )
-                                }
+                                openLibrarySelectedItem(LibrarySelectedItem.QqMusic(playlist))
+                                recordHostPlaylistOpen(playlist.id, playlist.title, playlist.coverUrl, playlist.trackCount, "qqMusic")
                             },
                             onOpenRecent = onOpenRecent,
                             onOpenStats = onOpenStats
@@ -918,12 +875,7 @@ internal fun LibraryHostScreen(
                                 )
                         }
                         is LibrarySelectedItem.QqMusic -> {
-                            QQMusicPlaylistDetailScreen(
-                                playlist = current.playlist,
-                                onBack = { closeSelectedDetail() },
-                                onSongClick = onSongClick,
-                                offlineMode = offlineMode
-                            )
+                            HostQqMusicPlaylist(current.playlist, { closeSelectedDetail() }, onSongClick, offlineMode)
                         }
                         }
                     }

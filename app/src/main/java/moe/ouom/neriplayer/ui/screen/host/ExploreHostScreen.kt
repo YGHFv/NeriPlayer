@@ -322,15 +322,7 @@ internal fun ExploreHostScreen(
                                 onPlay = { pl ->
                                     if (selected != null) return@ExploreScreen
                                     captureExploreScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = pl.id,
-                                            name = pl.name,
-                                            picUrl = pl.picUrl,
-                                            trackCount = pl.trackCount,
-                                            source = "netease"
-                                        )
-                                    }
+                                    recordHostPlaylistOpen(pl.id, pl.name, pl.picUrl, pl.trackCount, "netease")
                                     openExploreSelectedItem(ExploreSelectedItem.Netease(pl))
                                 },
                                 onBiliPlaylistClick = { playlist ->
@@ -380,15 +372,7 @@ internal fun ExploreHostScreen(
                                 },
                                 onQqMusicPlaylistClick = { playlist ->
                                     captureExploreScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = playlist.id,
-                                            name = playlist.title,
-                                            picUrl = playlist.coverUrl,
-                                            trackCount = playlist.trackCount,
-                                            source = "qqmusic"
-                                        )
-                                    }
+                                    recordHostPlaylistOpen(playlist.id, playlist.title, playlist.coverUrl, playlist.trackCount, "qqmusic")
                                     openExploreSelectedItem(ExploreSelectedItem.QqMusic(playlist))
                                 },
                                 onSongClick = onSongClick,
@@ -447,12 +431,7 @@ internal fun ExploreHostScreen(
                             }
 
                             is ExploreSelectedItem.QqMusic -> {
-                                QQMusicPlaylistDetailScreen(
-                                    playlist = current.playlist,
-                                    onBack = ::closeSelectedDetail,
-                                    onSongClick = onSongClick,
-                                    offlineMode = offlineMode
-                                )
+                                HostQqMusicPlaylist(current.playlist, ::closeSelectedDetail, onSongClick, offlineMode)
                             }
 
                             is ExploreSelectedItem.Bilibili -> {

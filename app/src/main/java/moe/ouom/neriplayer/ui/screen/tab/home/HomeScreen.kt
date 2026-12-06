@@ -368,14 +368,7 @@ fun HomeScreen(
         return
     }
 
-    val hasVisibleBiliMusicSections = showBiliMusic && showOnlineFeeds && (
-            ui.biliMusicRank.songs.isNotEmpty() ||
-                    ui.biliMusicRank.loading ||
-                    ui.biliMusicRank.error != null ||
-                    ui.biliMusicHot.items.isNotEmpty() ||
-                    ui.biliMusicHot.loading ||
-                    ui.biliMusicHot.error != null
-            )
+    val hasVisibleBiliMusicSections = hasVisibleBiliHomeSections(ui, showBiliMusic && showOnlineFeeds)
 
     // 大模块顺序来自设置页
     var previousHomeMode by rememberSaveable { mutableStateOf(isInternational) }
@@ -390,7 +383,7 @@ fun HomeScreen(
     val majorOrder = ui.layout.majorOrder
     val hasVisibleSections = if (isInternational) internationalLayout.visibleSections.isNotEmpty() else
         showContinue || hasVisibleBiliMusicSections ||
-            (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
+            (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard || (showQqMusicCard && ui.qqMusicHome.enabled)))
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -481,75 +474,6 @@ fun HomeScreen(
                     nextGridItemIndex += 1
                     return key
                 }
-                val addQqMusicSections: LazyGridScope.() -> Unit = qqSections@ {
-                    val qqState = ui.qqMusicHome
-                    if (!showQqMusicCard || !qqState.enabled) return@qqSections
-                    qqState.shelves.forEachIndexed { shelfIndex, shelf ->
-                        addQqMusicSongShelfSection(
-                            sectionKey = homeQqMusicShelfScrollKey(shelfIndex, shelf.title),
-                            registerKey = ::registerGridItemKey,
-                            shelf = shelf,
-                            loadingText = homeLoadingText,
-                            onSongClick = onSongClick,
-                            favoriteSongLookup = favoriteSongLookup,
-                            onFavoriteToggle = ::toggleHomeSongFavorite,
-                            onShowSnackbar = showHomeSnackbar,
-                            offlineMode = offlineMode
-                        )
-                    }
-                    if (qqState.playlists.isNotEmpty()) {
-                        item(
-                            key = registerGridItemKey(HomeScrollKeyQqMusicPlaylistsHeader),
-                            span = { GridItemSpan(maxLineSpan) }
-                        ) {
-                            SectionHeader(
-                                icon = Icons.Outlined.Star,
-                                title = stringResource(CoreCommonR.string.home_qq_music_playlists)
-                            )
-                        }
-                        qqState.playlists.forEach { playlist ->
-                            item(
-                                key = registerGridItemKey(
-                                    homeQqMusicPlaylistScrollKey(playlist.id)
-                                )
-                            ) {
-                                QqMusicRecommendationPlaylistCard(
-                                    playlist = playlist,
-                                    onClick = {
-                                        onQqMusicPlaylistClick(
-                                            QQMusicPlaylist(
-                                                id = playlist.id,
-                                                dirId = 0L,
-                                                title = playlist.name,
-                                                coverUrl = playlist.coverUrl,
-                                                trackCount = playlist.trackCount,
-                                                playCount = playlist.playCount,
-                                                kind = moe.ouom.neriplayer.data.model.qqmusic.library.QQMusicPlaylistKind.FAVORITE
-                                            )
-                                        )
-                                    },
-                                    offlineMode = offlineMode
-                                )
-                            }
-                        }
-                    }
-                    if (qqState.shelves.isEmpty() && qqState.playlists.isEmpty()) {
-                        when {
-                            qqState.loading -> item(
-                                key = registerGridItemKey(HomeScrollKeyQqMusicLoading),
-                                span = { GridItemSpan(maxLineSpan) }
-                            ) {
-                                SectionLoadingState(homeLoadingText)
-                            }
-                            qqState.error != null -> item(
-                                key = registerGridItemKey(HomeScrollKeyQqMusicError),
-                                span = { GridItemSpan(maxLineSpan) }
-                            ) {
-                                SectionErrorState(detail = qqState.error.asString())
-                            }
-                        }
-                    }
-                }
                 val majorEnv = HomeMajorSectionEnv(
                     ui = ui,
                     showContinue = showContinue,
@@ -613,7 +537,7 @@ fun HomeScreen(
                         when (majorId) {
                             HomeMajorSectionIds.CONTINUE -> addHomeContinueBlock(majorEnv)
                             HomeMajorSectionIds.BILIBILI -> addHomeBiliMusicBlock(majorEnv)
-                            HomeMajorSectionIds.QQ_MUSIC -> if (showOnlineFeeds) addQqMusicSections()
+                            HomeMajorSectionIds.QQ_MUSIC -> if (showOnlineFeeds) addQqMusicSections(ui.qqMusicHome, showQqMusicCard, ::registerGridItemKey, homeLoadingText, onSongClick, favoriteSongLookup, downloadPresenceVersion, ::toggleHomeSongFavorite, showHomeSnackbar, onQqMusicPlaylistClick, offlineMode)
                             HomeMajorSectionIds.TRENDING -> addHomeTrendingBlock(majorEnv)
                             HomeMajorSectionIds.RADAR -> addHomeRadarBlock(majorEnv)
                             HomeMajorSectionIds.RECOMMENDED -> addHomeRecommendedBlock(majorEnv)
@@ -726,6 +650,7 @@ private fun LazyGridScope.addQqMusicSongShelfSection(
     loadingText: String,
     onSongClick: (List<SongItem>, Int) -> Unit,
     favoriteSongLookup: FavoriteSongLookup,
+    downloadPresenceVersion: Int,
     onFavoriteToggle: (SongItem, Boolean) -> Unit,
     onShowSnackbar: (String) -> Unit,
     offlineMode: Boolean
@@ -757,6 +682,7 @@ private fun LazyGridScope.addQqMusicSongShelfSection(
                 songs = shelf.songs,
                 onSongClick = onSongClick,
                 favoriteSongLookup = favoriteSongLookup,
+                downloadPresenceVersion = downloadPresenceVersion,
                 onFavoriteToggle = onFavoriteToggle,
                 onShowSnackbar = onShowSnackbar,
                 offlineMode = offlineMode
@@ -892,3 +818,95 @@ internal fun YouTubeMusicHomeItem.toPlayableSongItem(sectionTitle: String): Song
         audioId = videoId
     )
 }
+
+private fun LazyGridScope.addQqMusicSections(
+    qqState: moe.ouom.neriplayer.ui.viewmodel.tab.HomeQqMusicState,
+    showQqMusicCard: Boolean,
+    registerGridItemKey: (String) -> String,
+    homeLoadingText: String,
+    onSongClick: (List<SongItem>, Int) -> Unit,
+    favoriteSongLookup: FavoriteSongLookup,
+    downloadPresenceVersion: Int,
+    onFavoriteToggle: (SongItem, Boolean) -> Unit,
+    showHomeSnackbar: (String) -> Unit,
+    onQqMusicPlaylistClick: (QQMusicPlaylist) -> Unit,
+    offlineMode: Boolean
+) {
+    if (!showQqMusicCard || !qqState.enabled) return
+    qqState.shelves.forEachIndexed { shelfIndex, shelf ->
+        addQqMusicSongShelfSection(
+            sectionKey = homeQqMusicShelfScrollKey(shelfIndex, shelf.title),
+            registerKey = registerGridItemKey,
+            shelf = shelf,
+            loadingText = homeLoadingText,
+            onSongClick = onSongClick,
+            favoriteSongLookup = favoriteSongLookup,
+            downloadPresenceVersion = downloadPresenceVersion,
+            onFavoriteToggle = onFavoriteToggle,
+            onShowSnackbar = showHomeSnackbar,
+            offlineMode = offlineMode
+        )
+    }
+    if (qqState.playlists.isNotEmpty()) {
+        item(
+            key = registerGridItemKey(HomeScrollKeyQqMusicPlaylistsHeader),
+            span = { GridItemSpan(maxLineSpan) }
+        ) {
+            SectionHeader(
+                icon = Icons.Outlined.Star,
+                title = stringResource(CoreCommonR.string.home_qq_music_playlists)
+            )
+        }
+        qqState.playlists.forEach { playlist ->
+            item(
+                key = registerGridItemKey(
+                    homeQqMusicPlaylistScrollKey(playlist.id)
+                )
+            ) {
+                QqMusicRecommendationPlaylistCard(
+                    playlist = playlist,
+                    onClick = {
+                        onQqMusicPlaylistClick(
+                            QQMusicPlaylist(
+                                id = playlist.id,
+                                dirId = 0L,
+                                title = playlist.name,
+                                coverUrl = playlist.coverUrl,
+                                trackCount = playlist.trackCount,
+                                playCount = playlist.playCount,
+                                kind = moe.ouom.neriplayer.data.model.qqmusic.library.QQMusicPlaylistKind.FAVORITE
+                            )
+                        )
+                    },
+                    offlineMode = offlineMode
+                )
+            }
+        }
+    }
+    if (qqState.shelves.isEmpty() && qqState.playlists.isEmpty()) {
+        when {
+            qqState.loading -> item(
+                key = registerGridItemKey(HomeScrollKeyQqMusicLoading),
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                SectionLoadingState(homeLoadingText)
+            }
+            qqState.error != null -> item(
+                key = registerGridItemKey(HomeScrollKeyQqMusicError),
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                SectionErrorState(detail = qqState.error.asString())
+            }
+        }
+    }
+}
+
+private fun hasVisibleBiliHomeSections(ui: moe.ouom.neriplayer.ui.viewmodel.tab.HomeUiState, enabled: Boolean): Boolean =
+    enabled && (
+                ui.biliMusicRank.songs.isNotEmpty() ||
+                        ui.biliMusicRank.loading ||
+                        ui.biliMusicRank.error != null ||
+                        ui.biliMusicHot.items.isNotEmpty() ||
+                        ui.biliMusicHot.loading ||
+                        ui.biliMusicHot.error != null
+                )

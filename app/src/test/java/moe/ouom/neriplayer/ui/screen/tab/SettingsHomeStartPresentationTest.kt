@@ -31,6 +31,15 @@ class SettingsHomeStartPresentationTest {
     }
 
     @Test
+    fun `QQ Music alone keeps domestic home available and respects international visibility`() {
+        assertTrue(isSettingsHomeStartAvailable(false, false, false, false, false, showQqMusic = true))
+        assertFalse(isSettingsHomeStartAvailable(false, false, false, false, false, showQqMusic = false))
+        val hiddenInternational = InternationalHomeLayout().let { it.copy(hidden = it.order.toSet()) }
+        assertFalse(isSettingsHomeStartAvailable(false, false, false, false, false,
+            internationalLayout = hiddenInternational, showQqMusic = true))
+    }
+
+    @Test
     fun `international availability follows its own sections and local history`() {
         val layout = InternationalHomeLayout()
         val continueOnly = layout.copy(hidden = setOf(InternationalHomeSectionIds.SPOTLIGHT, InternationalHomeSectionIds.FEED))

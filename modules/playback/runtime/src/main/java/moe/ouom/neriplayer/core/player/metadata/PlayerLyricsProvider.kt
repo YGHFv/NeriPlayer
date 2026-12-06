@@ -867,16 +867,7 @@ object PlayerLyricsProvider {
             } else {
                 null
             }
-            val localLyrics = if (song.isLocalSong() && !isManagedLocalDownload) {
-                LocalMediaSupport.inspectLyricsFast(
-                    context = application,
-                    song = song,
-                    includeEmbeddedFallback = true
-                )
-            } else {
-                null
-            }
-            val localTranslatedLyric = localLyrics?.translatedLyric
+            val localTranslatedLyric = inspectLocalTranslatedLyric(song, application, isManagedLocalDownload)
             val storedTranslatedLyric = resolveStoredLyricText(
                 currentLyric = song.matchedTranslatedLyric,
                 legacyLyric = song.originalTranslatedLyric
@@ -1979,3 +1970,8 @@ private fun automaticExternalLyricMatchComparator(): Comparator<RankedEditableLy
         .thenByDescending { it.score }
         .thenBy { it.candidate.title }
 }
+
+private fun inspectLocalTranslatedLyric(song: SongItem, application: Application, managed: Boolean): String? =
+    if (song.isLocalSong() && !managed) {
+        LocalMediaSupport.inspectLyricsFast(context = application, song = song, includeEmbeddedFallback = true)?.translatedLyric
+    } else null

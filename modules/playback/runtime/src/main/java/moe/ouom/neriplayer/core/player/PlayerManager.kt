@@ -256,9 +256,6 @@ object PlayerManager {
     internal val stateFile: File get() = engine.stateFile
     internal val playbackStateFile: File get() = engine.playbackStateFile
 
-    internal var qqMusicPreferredQuality: String
-        get() = playbackQualityOwner.qqMusicPreferredQuality
-        set(value) = playbackQualityOwner.setPreferredQuality(PlaybackAudioSource.QQ_MUSIC, value)
     internal val playerPreferences = PlayerPreferencesOwner()
 
     /** 各平台的音质偏好, 供切换弹窗回显; 不能拿当前流实测档位充数, 否则只发得出低码率时会显示低档 */
@@ -440,7 +437,6 @@ object PlayerManager {
     val biliRepo by lazy { PlayerDependencies.repositories.biliPlaybackRepository }
     val biliClient by lazy { PlayerDependencies.repositories.biliClient }
     val neteaseClient by lazy { PlayerDependencies.repositories.neteaseClient }
-    val qqMusicClient by lazy { PlayerDependencies.repositories.qqMusicClient }
     val youtubeMusicPlaybackRepository by lazy { PlayerDependencies.repositories.youtubeMusicPlaybackRepository }
     val youtubeMusicClient by lazy { PlayerDependencies.repositories.youtubeMusicClient }
 

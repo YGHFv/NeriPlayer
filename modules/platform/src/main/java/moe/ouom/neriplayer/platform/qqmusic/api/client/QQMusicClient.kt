@@ -345,6 +345,14 @@ class QQMusicClient(
             )?.let { return@withContext it }
         }
 
+        resolvePreviewStream(songMid, songDetail, auth, authenticated, guid, allowPreview, lastVkeyError)
+    }
+
+    private suspend fun resolvePreviewStream(
+        songMid: String, songDetail: QQMusicSong?, auth: QQMusicAuthBundle,
+        authenticated: Boolean, guid: String, allowPreview: Boolean, initialVkeyError: Exception?
+    ): QQMusicAudioStream {
+        var lastVkeyError = initialVkeyError
         if (!allowPreview) {
             lastVkeyError?.let { error ->
                 throw IOException("QQ Music vkey request failed for $songMid", error)
@@ -355,7 +363,7 @@ class QQMusicClient(
         // QQ Music can still provide an official short preview for tracks that
         // otherwise return result=104003 (no account entitlement/vip).
         val previewMediaMid = runCatching {
-            songDetail ?: getSongDetail(songMid, auth).also { songDetail = it }
+            songDetail ?: getSongDetail(songMid, auth)
         }.getOrNull()
             ?.previewMediaMid
             ?.trim()
@@ -400,7 +408,7 @@ class QQMusicClient(
                 // CDN mirrors reject HEAD/range probes even though ExoPlayer
                 // can stream them, so let the player validate the first URL.
                 probeCandidates = false
-            )?.let { return@withContext it }
+            )?.let { return it }
         }
         lastVkeyError?.let { error ->
             throw IOException("QQ Music vkey request failed for $songMid", error)

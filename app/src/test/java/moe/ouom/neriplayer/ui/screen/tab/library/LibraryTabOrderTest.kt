@@ -43,7 +43,7 @@ class LibraryTabOrderTest {
     @Test
     fun `saved order goes first and tabs it does not know keep their default order`() {
         assertEquals(
-            listOf(FAVORITE, BILI, LOCAL, NETEASE, YTMUSIC, MY_MUSIC),
+            listOf(FAVORITE, BILI, QQMUSIC, LOCAL, NETEASE, YTMUSIC, MY_MUSIC),
             libraryTabDisplayOrder(
                 isInternational = false,
                 youtubeEnabled = true,
@@ -55,7 +55,7 @@ class LibraryTabOrderTest {
     @Test
     fun `saved order drops YouTube Music while it is disabled`() {
         assertEquals(
-            listOf(BILI, LOCAL, FAVORITE, NETEASE, MY_MUSIC),
+            listOf(BILI, LOCAL, FAVORITE, NETEASE, QQMUSIC, MY_MUSIC),
             libraryTabDisplayOrder(
                 isInternational = true,
                 youtubeEnabled = false,
@@ -75,7 +75,7 @@ class LibraryTabOrderTest {
             reorderedVisibleTabs = listOf(FAVORITE) + (visible - FAVORITE)
         )
 
-        assertEquals(listOf("youtube_music", "favorite", "local", "netease", "bilibili", "my_music"), reordered)
+        assertEquals(listOf("youtube_music", "favorite", "local", "netease", "bilibili", "my_music", "qqmusic"), reordered)
     }
 
     @Test

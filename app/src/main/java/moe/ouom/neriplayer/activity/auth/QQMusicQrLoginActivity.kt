@@ -183,6 +183,39 @@ class QQMusicQrLoginActivity : ComponentActivity() {
             resources.displayMetrics.widthPixels - 48.dp()
         ).coerceAtLeast(228.dp())
 
+        populateQrContent(content, qrCardSizePx, qrImageSizePx, actionWidthPx, onSurface, onSurfaceVariant, primary, onPrimary, surface)
+
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            layoutParams = CoordinatorLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                behavior = AppBarLayout.ScrollingViewBehavior()
+            }
+            addView(content)
+        }
+
+        root.addView(scrollView)
+        root.addView(appBar)
+        appBar.bringToFront()
+        setContentView(root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            appBar.updatePadding(top = status.top)
+            scrollView.updatePadding(bottom = nav.bottom + 16.dp())
+            insets
+        }
+        updateChannelButtons()
+    }
+
+    private fun populateQrContent(
+        content: LinearLayout, qrCardSizePx: Int, qrImageSizePx: Int, actionWidthPx: Int,
+        onSurface: Int, onSurfaceVariant: Int, primary: Int, onPrimary: Int, surface: Int
+    ) {
         val titleText = TextView(this).apply {
             text = getString(R.string.qq_music_qr_login_title)
             gravity = Gravity.CENTER
@@ -198,40 +231,7 @@ class QQMusicQrLoginActivity : ComponentActivity() {
             setTextColor(onSurfaceVariant)
         }
 
-        val channelRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = fixedWidthWrapHeight(actionWidthPx)
-        }
-        qqChannelButton = MaterialButton(this).apply {
-            text = getString(R.string.qq_music_qr_login_channel_qq)
-            cornerRadius = 18.dp()
-            minHeight = 46.dp()
-            insetTop = 0
-            insetBottom = 0
-            setOnClickListener { switchChannel(QQMusicQrLoginChannel.QQ) }
-        }
-        wechatChannelButton = MaterialButton(this).apply {
-            text = getString(R.string.qq_music_qr_login_channel_wechat)
-            cornerRadius = 18.dp()
-            minHeight = 46.dp()
-            insetTop = 0
-            insetBottom = 0
-            setOnClickListener { switchChannel(QQMusicQrLoginChannel.WECHAT) }
-        }
-        channelRow.addView(
-            qqChannelButton,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = 5.dp()
-            }
-        )
-        channelRow.addView(
-            wechatChannelButton,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = 5.dp()
-            }
-        )
-
+        val channelRow = createChannelRow(actionWidthPx)
         val qrCard = MaterialCardView(this).apply {
             radius = 28.dp().toFloat()
             cardElevation = 2.dp().toFloat()
@@ -321,31 +321,45 @@ class QQMusicQrLoginActivity : ComponentActivity() {
         content.addVerticalSpace(10)
         content.addView(webFallbackButton, fixedWidthWrapHeight(actionWidthPx))
 
-        val scrollView = ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
-            layoutParams = CoordinatorLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            ).apply {
-                behavior = AppBarLayout.ScrollingViewBehavior()
+    }
+
+    private fun createChannelRow(
+        actionWidthPx: Int,
+    ): LinearLayout {
+        val channelRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = fixedWidthWrapHeight(actionWidthPx)
+        }
+        qqChannelButton = MaterialButton(this).apply {
+            text = getString(R.string.qq_music_qr_login_channel_qq)
+            cornerRadius = 18.dp()
+            minHeight = 46.dp()
+            insetTop = 0
+            insetBottom = 0
+            setOnClickListener { switchChannel(QQMusicQrLoginChannel.QQ) }
+        }
+        wechatChannelButton = MaterialButton(this).apply {
+            text = getString(R.string.qq_music_qr_login_channel_wechat)
+            cornerRadius = 18.dp()
+            minHeight = 46.dp()
+            insetTop = 0
+            insetBottom = 0
+            setOnClickListener { switchChannel(QQMusicQrLoginChannel.WECHAT) }
+        }
+        channelRow.addView(
+            qqChannelButton,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = 5.dp()
             }
-            addView(content)
-        }
-
-        root.addView(scrollView)
-        root.addView(appBar)
-        appBar.bringToFront()
-        setContentView(root)
-
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            appBar.updatePadding(top = status.top)
-            scrollView.updatePadding(bottom = nav.bottom + 16.dp())
-            insets
-        }
-        updateChannelButtons()
+        )
+        channelRow.addView(
+            wechatChannelButton,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = 5.dp()
+            }
+        )
+        return channelRow
     }
 
     private fun switchChannel(channel: QQMusicQrLoginChannel) {

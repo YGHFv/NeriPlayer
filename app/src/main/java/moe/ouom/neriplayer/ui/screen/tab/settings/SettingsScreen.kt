@@ -84,7 +84,7 @@ import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassController
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.LazyAnimatedVisibility
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.PlaybackServiceIdleShutdownSetting
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.PlaybackBackgroundRecoveryItem
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsAudioQualitySection
+import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsAudioQualityPage
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.lyrics.SettingsLyricsSection
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.appearance.SettingsMotionSection
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsPlaybackSection
@@ -221,14 +221,6 @@ internal fun SettingsScreen(
     val storageSelection = rememberSettingsStorageSelectionState()
 
     // 各种对话框和弹窗的显示状态 //
-    var showQualityDialog by remember { mutableStateOf(false) }
-    var showQqMusicQualityDialog by remember { mutableStateOf(false) }
-    var showYouTubeQualityDialog by remember { mutableStateOf(false) }
-    var showBiliQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataNeteaseQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataQqMusicQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataYouTubeQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataBiliQualityDialog by remember { mutableStateOf(false) }
     var showDefaultStartDestinationDialog by remember { mutableStateOf(false) }
 
     var showColorPickerDialog by remember { mutableStateOf(false) }
@@ -1041,77 +1033,9 @@ internal fun SettingsScreen(
 
                         SettingsPage.AudioQuality to {
                             miuixSettingsSectionCardItem("${selectedPage.name}:content") {
-                                SettingsAudioQualitySection(
-                                    expanded = true,
-                                    arrowRotation = 0f,
-                                    onExpandedChange = {},
-                                    showHeader = false,
-                                    qualityLabel = qualityPresentation.neteaseLabel,
-                                    preferredQuality = playbackState.defaultAudioQuality.preferredQuality,
-                                    onQualityChange = qualityActions.onQualityChange,
-                                    qqMusicQualityLabel = qualityPresentation.qqMusicLabel,
-                                    qqMusicPreferredQuality =
-                                        playbackState.defaultAudioQuality.qqMusicPreferredQuality,
-                                    onQqMusicQualityChange = qualityActions.onQqMusicQualityChange,
-                                    youtubeQualityLabel = qualityPresentation.youtubeLabel,
-                                    youtubePreferredQuality = playbackState.defaultAudioQuality.youtubePreferredQuality,
-                                    onYouTubeQualityChange = qualityActions.onYouTubeQualityChange,
-                                    biliQualityLabel = qualityPresentation.biliLabel,
-                                    biliPreferredQuality = playbackState.defaultAudioQuality.biliPreferredQuality,
-                                    onBiliQualityChange = qualityActions.onBiliQualityChange,
-                                    mobileDataFollowDefaultAudioQuality = playbackState.defaultAudioQuality.mobileDataFollowDefaultAudioQuality,
-                                    onMobileDataFollowDefaultAudioQualityChange =
-                                        qualityActions.onMobileDataFollowDefaultAudioQualityChange,
-                                    mobileDataNeteaseQualityLabel = qualityPresentation.mobileNeteaseLabel,
-                                    mobileDataNeteaseAudioQuality = qualityPresentation.mobileNeteaseValue,
-                                    onMobileDataNeteaseAudioQualityChange =
-                                        qualityActions.onMobileDataNeteaseAudioQualityChange,
-                                    mobileDataQqMusicQualityLabel =
-                                        qualityPresentation.mobileQqMusicLabel,
-                                    mobileDataQqMusicAudioQuality =
-                                        qualityPresentation.mobileQqMusicValue,
-                                    onMobileDataQqMusicAudioQualityChange =
-                                        qualityActions.onMobileDataQqMusicAudioQualityChange,
-                                    mobileDataYouTubeQualityLabel = qualityPresentation.mobileYouTubeLabel,
-                                    mobileDataYouTubeAudioQuality = qualityPresentation.mobileYouTubeValue,
-                                    onMobileDataYouTubeAudioQualityChange =
-                                        qualityActions.onMobileDataYouTubeAudioQualityChange,
-                                    mobileDataBiliQualityLabel = qualityPresentation.mobileBiliLabel,
-                                    mobileDataBiliAudioQuality = qualityPresentation.mobileBiliValue,
-                                    onMobileDataBiliAudioQualityChange = qualityActions.onMobileDataBiliAudioQualityChange,
-                                    showQualityDialog = showQualityDialog,
-                                    onShowQualityDialogChange = { showQualityDialog = it },
-                                    showQqMusicQualityDialog = showQqMusicQualityDialog,
-                                    onShowQqMusicQualityDialogChange = {
-                                        showQqMusicQualityDialog = it
-                                    },
-                                    showYouTubeQualityDialog = showYouTubeQualityDialog,
-                                    onShowYouTubeQualityDialogChange = {
-                                        showYouTubeQualityDialog = it
-                                    },
-                                    showBiliQualityDialog = showBiliQualityDialog,
-                                    onShowBiliQualityDialogChange = { showBiliQualityDialog = it },
-                                    showMobileDataNeteaseQualityDialog = showMobileDataNeteaseQualityDialog,
-                                    onShowMobileDataNeteaseQualityDialogChange = {
-                                        showMobileDataNeteaseQualityDialog = it
-                                    },
-                                    showMobileDataQqMusicQualityDialog =
-                                        showMobileDataQqMusicQualityDialog,
-                                    onShowMobileDataQqMusicQualityDialogChange = {
-                                        showMobileDataQqMusicQualityDialog = it
-                                    },
-                                    showMobileDataYouTubeQualityDialog = showMobileDataYouTubeQualityDialog,
-                                    onShowMobileDataYouTubeQualityDialogChange = {
-                                        showMobileDataYouTubeQualityDialog = it
-                                    },
-                                    showMobileDataBiliQualityDialog = showMobileDataBiliQualityDialog,
-                                    onShowMobileDataBiliQualityDialogChange = {
-                                        showMobileDataBiliQualityDialog = it
-                                    },
-                                    highlightTargetId = settingsHighlightTargetId,
-                                    highlightPulse = settingsHighlightPulse,
-                                    onHighlightFinished = onSettingsHighlightFinished
-                                )
+                                SettingsAudioQualityPage(playbackState, qualityActions, qualityPresentation,
+                                    settingsHighlightTargetId, settingsHighlightPulse, onSettingsHighlightFinished)
+
                             }
                         },
 

@@ -225,12 +225,17 @@ NeriPlayer 是基于 **Jetpack Compose + Media3** 的原生 Android 音频播放
 
 ### b. 下载 Nightly 预发布版
 
-1. 前往 [GitHub Actions](https://github.com/YGHFv/NeriPlayer/actions) 下载最近一次成功构建的 Artifacts 并解压。
-2. 或访问 Telegram 频道 [NeriPlayer CI Builds](https://t.me/neriplayer_ci)。
-3. 或在应用内「设置 → 关于 → 软件更新」选择 CI 通道。master 每次通过 CI 后，安装包会同步到滚动预发布 [`ci-build`](https://github.com/cwuom/NeriPlayer/releases/tag/ci-build)。
+每天北京时间 22:00 检查默认分支，有新提交时发布签名 Nightly，下载地址为
+[GitHub Releases](https://github.com/YGHFv/NeriPlayer/releases)。Nightly 工作流也可手动触发。
 
-> 正式仓库的 `master` 推送会自动发布 `arm64-v8a`、`armeabi-v7a`、`x86` 与 `x86_64`
-> 四个签名 APK；Pull Request 和 fork 仅生成未签名验证包。
+### c. 下载 CI 构建
+
+在应用内「设置 → 关于 → 软件更新」选择 CI 通道，或下载滚动预发布
+[`ci-build`](https://github.com/YGHFv/NeriPlayer/releases/tag/ci-build)。也可以从
+[GitHub Actions](https://github.com/YGHFv/NeriPlayer/actions) 下载成功构建的 Artifacts。
+
+> 本仓库的 `master` 推送会在全部门禁通过后自动发布 `arm64-v8a`、`armeabi-v7a`、
+> `x86` 与 `x86_64` 四个签名 APK；Pull Request 和其他 fork 仅生成未签名验证包。
 
 ### d. 本地构建
 

@@ -228,12 +228,18 @@ Go to [GitHub Releases](https://github.com/YGHFv/NeriPlayer/releases) and downlo
 
 ### b. Download a Nightly prerelease
 
-1. Go to [GitHub Actions](https://github.com/YGHFv/NeriPlayer/actions), download the Artifacts from the latest successful build, and extract them.
-2. Or visit [NeriPlayer CI Builds](https://t.me/neriplayer_ci).
-3. Or pick the CI channel in Settings → About → App updates. After every master push that passes CI, the APK is synced to the rolling [`ci-build`](https://github.com/cwuom/NeriPlayer/releases/tag/ci-build) prerelease.
+At 22:00 UTC+8 each day, the nightly workflow checks the default branch and publishes a signed
+Nightly when new commits are available. Download it from
+[GitHub Releases](https://github.com/YGHFv/NeriPlayer/releases). The workflow also supports manual runs.
 
-> Pushes to `master` in the canonical repository publish signed `arm64-v8a`, `armeabi-v7a`,
-> `x86`, and `x86_64` APKs. Pull requests and forks only produce unsigned verification builds.
+### c. Download a CI build
+
+Choose the CI channel in Settings → About → App updates, or download the rolling
+[`ci-build`](https://github.com/YGHFv/NeriPlayer/releases/tag/ci-build) prerelease. Successful build
+Artifacts are also available in [GitHub Actions](https://github.com/YGHFv/NeriPlayer/actions).
+
+> Pushes to `master` in this repository publish signed `arm64-v8a`, `armeabi-v7a`, `x86`, and
+> `x86_64` APKs after all required gates pass. Pull requests and other forks produce unsigned verification builds.
 
 ### d. Local build
 

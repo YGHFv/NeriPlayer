@@ -809,7 +809,7 @@ jobs:
       - build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: ${{ success() && github.repository == 'cwuom/NeriPlayer' && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    if: ${{ success() && github.repository == 'YGHFv/NeriPlayer' && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
     permissions:
       contents: write
     concurrency:

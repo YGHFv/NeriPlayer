@@ -555,21 +555,7 @@ fun ExploreScreen(
     val favoriteAddedText = stringResource(CoreCommonR.string.favorite_added)
     val favoriteRemovedText = stringResource(CoreCommonR.string.favorite_removed)
 
-    fun toggleQQMusicDiscoverFavorite(song: SongItem, isFavorite: Boolean) {
-        if (!localPlaylistsReady) return
-        scope.launchLocalPlaylistMutation("toggleFavoriteFromQQMusicDiscover") {
-            if (isFavorite) {
-                repo.removeFromFavorites(song)
-            } else {
-                repo.addToFavorites(song)
-            }
-        }
-        scope.launch {
-            snackbarHostState.showNeriSnackbar(
-                if (isFavorite) favoriteRemovedText else favoriteAddedText
-            )
-        }
-    }
+    val toggleQQMusicDiscoverFavorite = rememberQqDiscoverFavoriteToggle(repo, localPlaylistsReady, snackbarHostState)
 
     val showExploreSnackbar: (String) -> Unit = { message ->
         scope.launch {
@@ -994,14 +980,7 @@ fun ExploreScreen(
                             }
                         }
                     )
-                    if (ui.selectedSearchSource == SearchSource.QQ_MUSIC && !ui.isQQMusicLoggedIn) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(AppR.string.qq_music_explore_login_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+QqMusicSearchLoginHint(ui)
                     ExploreSearchTypeBar(
                         source = searchTypeBarSource,
                         selectedBilibiliSearchType = ui.selectedBilibiliSearchType,
@@ -1035,34 +1014,8 @@ fun ExploreScreen(
                                     Alignment.Center
                                 ) { CircularProgressIndicator() }
                             }
-                            ui.searchError != null -> {
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = miniPlayerHeight),
-                                    Alignment.Center
-                                ) {
-                                    Text(ui.searchError!!.asString(), color = MaterialTheme.colorScheme.error)
-                                }
-                            }
-                            ui.searchItems.isEmpty() -> {
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = miniPlayerHeight),
-                                    Alignment.Center
-                                ) {
-                                    val loadError = ui.searchLoadMoreError
-                                    when {
-                                        ui.searchLoadingMore -> SearchLoadingMoreRow()
-                                        loadError != null -> SearchLoadMoreErrorRow(loadError.asString(), vm::loadMoreSearchResults)
-                                        ui.searchHasMore -> HapticTextButton(onClick = vm::loadMoreSearchResults) {
-                                            Text(stringResource(CoreCommonR.string.youtube_creator_load_more))
-                                        }
-                                        else -> Text(stringResource(CoreCommonR.string.search_no_result))
-                                    }
-                                }
-                            }
+                            ui.searchError != null -> ExploreSearchError(ui, miniPlayerHeight)
+                            ui.searchItems.isEmpty() -> ExploreEmptySearchResults(ui, miniPlayerHeight, vm::loadMoreSearchResults)
                             else -> {
                                 val songs = ui.searchResults
                                 val searchSongIndexByKey = remember(songs) {
@@ -1302,31 +1255,7 @@ fun ExploreScreen(
                                 Text(stringResource(AppR.string.explore_bili_desc), style = MaterialTheme.typography.bodyLarge)
                             }
                         }
-                        SearchSource.QQ_MUSIC -> {
-                            if (!ui.isQQMusicLoggedIn) {
-                                Box(Modifier.fillMaxSize(), Alignment.Center) {
-                                    Text(
-                                        text = stringResource(AppR.string.qq_music_explore_login_hint),
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                }
-                            } else {
-                                QQMusicExploreContent(
-                                    state = ui.qqMusicDiscover,
-                                    onRetry = { vm.loadQQMusicDiscover(force = true) },
-                                    onSongClick = onSongClick,
-                                    favoriteSongLookup = favoriteSongLookup,
-                                    onFavoriteToggle = ::toggleQQMusicDiscoverFavorite,
-                                    onShowSnackbar = showExploreSnackbar,
-                                    onPlaylistClick = { playlist ->
-                                        onQqMusicPlaylistClick(playlist.toQQMusicPlaylist())
-                                    },
-                                    offlineMode = offlineMode,
-                                    gridState = gridState,
-                                    isTabletLayout = isTabletLayout
-                                )
-                            }
-                        }
+                        SearchSource.QQ_MUSIC -> QqMusicDiscoverPage(ui, vm, onSongClick, favoriteSongLookup, toggleQQMusicDiscoverFavorite, showExploreSnackbar, onQqMusicPlaylistClick, offlineMode, gridState, isTabletLayout)
                         SearchSource.YOUTUBE_MUSIC -> {
                             YouTubeMusicExploreContent(
                                 browse = YouTubeBrowseState(

@@ -169,13 +169,4 @@ internal class CacheAndQualitySettingsObservers(
             }
         }
     }
-    ioScope.launch {
-        settingsRepo.qqMusicAutoSourceSwitchFlow.collect { enabled ->
-            val previous = playerPreferences.updateQuality { it.copy(qqMusicAutoSourceSwitchEnabled = enabled) }
-            if (!previous.qqMusicAutoSourceSwitchEnabled && enabled) {
-                scheduleQualityRefresh(PlaybackAudioSource.QQ_MUSIC, "qq_music_auto_source_switch_enabled")
-            }
-        }
-    }
-
 }

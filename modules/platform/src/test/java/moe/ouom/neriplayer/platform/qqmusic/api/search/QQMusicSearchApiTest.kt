@@ -31,7 +31,7 @@ class QQMusicSearchApiTest {
         Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
             .code(code).message("fixture").body(body.toResponseBody()).build()
     }.build()
-    private val api = QQMusicSearchApi(client)
+    private val api = QQMusicSearchApi(client, retryBackoffMs = 0L)
 
     @After
     fun closeClient() {
@@ -51,6 +51,8 @@ class QQMusicSearchApiTest {
             replies += 200 to """
                 {"code":0,"req_0":{"code":0,"data":{"body":{"song":{"list":[]}},"meta":{"sum":0,"is_filter":0}}}}
             """.trimIndent()
+            replies += 200 to """{"code":0,"req":{"code":0,"data":{"body":{"item_song":[]}}}}"""
+            replies += 200 to """{"code":0,"data":{"song":{"totalnum":0,"list":[]}}}"""
         }
 
         assertEquals(
@@ -90,7 +92,8 @@ class QQMusicSearchApiTest {
 
     @Test
     fun `desktop failure falls back to legacy and pins pagination to it`() = runTest {
-        replies += 500 to "busy"
+        repeat(3) { replies += 500 to "busy" }
+        replies += 404 to "web unavailable"
         replies += 200 to """
             {"code":0,"data":{"song":{"totalnum":1,"list":[
               {"songid":485,"songmid":"mid-1","songname":"Signal","singer":[{"name":"A"}],"albummid":"alb","albumname":"Album","interval":185,"file":{"media_mid":"media-1"}}
@@ -101,11 +104,11 @@ class QQMusicSearchApiTest {
         assertEquals(1, api.search("Signal", page = 1).size)
         assertTrue(api.search("Signal", page = 2).isEmpty())
 
-        assertEquals(3, requests.size)
+        assertEquals(6, requests.size)
         assertEquals("/cgi-bin/musicu.fcg", requests[0].url.encodedPath)
-        assertEquals("/soso/fcgi-bin/client_search_cp", requests[1].url.encodedPath)
-        assertEquals("/soso/fcgi-bin/client_search_cp", requests[2].url.encodedPath)
-        val legacyUrl = requests[2].url
+        assertEquals("/soso/fcgi-bin/client_search_cp", requests[4].url.encodedPath)
+        assertEquals("/soso/fcgi-bin/client_search_cp", requests[5].url.encodedPath)
+        val legacyUrl = requests[5].url
         assertEquals("2", legacyUrl.queryParameter("p"))
         assertEquals("0", legacyUrl.queryParameter("t"))
         assertEquals("1", legacyUrl.queryParameter("new_json"))
@@ -116,7 +119,7 @@ class QQMusicSearchApiTest {
         replies += 200 to """
             {"code":0,"req_0":{"code":0,"data":{"body":{"song":{"list":[]}},"meta":{"sum":60,"is_filter":0}}}}
         """.trimIndent()
-        replies += 500 to "busy"
+        repeat(3) { replies += 500 to "busy" }
 
         assertTrue(api.search("Signal", page = 1).isEmpty())
         val error = assertThrows(IOException::class.java) {
@@ -124,7 +127,7 @@ class QQMusicSearchApiTest {
         }
 
         assertTrue(error.message.orEmpty().contains("HTTP 500"))
-        assertEquals(2, requests.size)
+        assertEquals(4, requests.size)
         assertTrue(requests.all { it.url.encodedPath == "/cgi-bin/musicu.fcg" })
     }
 
@@ -150,7 +153,7 @@ class QQMusicSearchApiTest {
         replies += 200 to """{"other":{}}"""
         replies += 200 to """{"songinfo":{"data":null}}"""
         replies += 200 to """{"songinfo":{"data":{"track_info":null}}}"""
-        replies += 500 to "busy"
+        repeat(3) { replies += 500 to "busy" }
 
         assertEquals("响应中找不到 songinfo 字段", metadataFailure().message)
         assertEquals("找不到ID为 mid-1 的歌曲详情", metadataFailure().message)
@@ -164,7 +167,7 @@ class QQMusicSearchApiTest {
         replies += 200 to """{"req":{"code":0}}"""
         replies += 200 to """{"req":{"code":-1}}"""
         replies += 200 to "{}"
-        replies += 500 to "busy"
+        repeat(3) { replies += 500 to "busy" }
 
         assertEquals("[00:01.00]hello" to "[00:01.00]你好", api.getNativeLyrics("mid-1"))
         repeat(4) { assertEquals(null to null, api.getNativeLyrics("mid-1")) }
@@ -195,9 +198,9 @@ class QQMusicSearchApiTest {
             ),
             savedAt = 42L
         )
-        val authenticatedApi = QQMusicSearchApi(client) { auth }
+        val authenticatedApi = QQMusicSearchApi(client, retryBackoffMs = 0L) { auth }
         replies += 200 to """
-            {"code":0,"req_0":{"code":0,"data":{"body":{"song":{"list":[]}},"meta":{"sum":0,"is_filter":0}}}}
+            {"code":0,"req_0":{"code":0,"data":{"body":{"song":{"list":[]}},"meta":{"sum":1,"is_filter":0}}}}
         """.trimIndent()
         replies += 200 to detail(interval = 90)
         replies += 200 to """{"req":{"code":0,"data":{}}}"""
@@ -222,6 +225,40 @@ class QQMusicSearchApiTest {
         assertTrue(detailData.contains(""""authst":"music-key""""))
         assertTrue(detailData.contains(""""tmeLoginType":2"""))
         assertTrue(detailData.contains(""""song_mid":"mid-1""""))
+    }
+
+    @Test
+    fun `empty desktop results use web identity and preserve playback identifiers`() = runTest {
+        replies += 200 to """{"code":0,"req_0":{"code":0,"data":{"body":{"song":{"list":[]}},"meta":{"sum":0,"is_filter":0}}}}"""
+        replies += 200 to """{"code":0,"req":{"code":0,"data":{"body":{"item_song":[{"id":485,"mid":"mid-1","name":"Signal","interval":180,"file":{"media_mid":"media-1"}}]}}}}"""
+        replies += 200 to """{"code":0,"req":{"code":0,"data":{"body":{"item_song":[]}}}}"""
+
+        val song = api.search("Signal", 1).single()
+        assertEquals("485", song.platformId)
+        assertEquals("media-1", song.mediaId)
+        assertTrue(api.search("Signal", 2).isEmpty())
+        val payload = JSONObject(requests[1].url.queryParameter("data")!!)
+        assertEquals(11, payload.getJSONObject("comm").getInt("ct"))
+        assertEquals("1003006", payload.getJSONObject("comm").getString("cv"))
+        assertEquals("DoSearchForQQMusicMobile", payload.getJSONObject("req").getString("method"))
+        assertEquals("https://y.qq.com", requests[1].header("Origin"))
+        assertTrue(requests[2].url.queryParameter("data")!!.contains("DoSearchForQQMusicMobile"))
+    }
+
+    @Test
+    fun `rate limiting stops without retrying or changing backend`() = runTest {
+        replies += 429 to "limited"
+        val failure = assertThrows(IOException::class.java) { runBlocking { api.search("Signal", 1) } }
+        assertEquals("HTTP 429", failure.message)
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `server errors retry before a successful desktop response`() = runTest {
+        replies += 503 to "busy"
+        replies += 200 to """{"code":0,"req_0":{"code":0,"data":{"body":{"song":{"list":[{"mid":"mid","name":"Signal"}]}},"meta":{"sum":1}}}}"""
+        assertEquals("mid", api.search("Signal", 1).single().id)
+        assertEquals(2, requests.size)
     }
 
     private fun metadataFailure(): IOException =

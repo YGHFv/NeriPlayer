@@ -47,14 +47,6 @@
       ]
     },
     {
-      "source": "moe/ouom/neriplayer/platform/search/api/client/QQMusicSearchApi.kt",
-      "class": "moe.ouom.neriplayer.platform.search.api.client.QQMusicSearchApi",
-      "methods": [
-        "<init>",
-        "logDetailResponse"
-      ]
-    },
-    {
       "source": "moe/ouom/neriplayer/platform/lyrics/search/SearchManager.kt",
       "class": "moe.ouom.neriplayer.platform.lyrics.search.SearchManager",
       "methods": [
@@ -163,6 +155,14 @@
         "sendVideoComment",
         "sendVideoComment$default",
         "setVideoCommentLiked"
+      ]
+    },
+    {
+      "source": "moe/ouom/neriplayer/platform/qqmusic/api/search/QQMusicSearchApi.kt",
+      "class": "moe.ouom.neriplayer.platform.qqmusic.api.search.QQMusicSearchApi",
+      "methods": [
+        "<init>",
+        "logDetailResponse"
       ]
     }
   ]

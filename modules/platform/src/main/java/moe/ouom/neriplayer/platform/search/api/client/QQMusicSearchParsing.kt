@@ -63,6 +63,8 @@ internal fun parseQQMusicuSearchSongs(root: JSONObject): List<SongSearchInfo> {
     return items.requireQQMusicSongs("musicu") { item ->
         val album = item.optJSONObject("album")
         qqMusicSong(
+            platformId = item.optLong("id").takeIf { it > 0 }?.toString(),
+            mediaId = item.optJSONObject("file")?.optCleanString("media_mid") ?: item.optCleanString("strMediaMid"),
             mid = item.optCleanString("mid"),
             name = item.optCleanString("name") ?: item.optCleanString("title"),
             singers = item.optJSONArray("singer"),
@@ -80,6 +82,8 @@ internal fun parseQQMusicLegacySearchSongs(root: JSONObject): List<SongSearchInf
         ?: throw QQMusicResponseException("QQ 音乐旧版搜索响应缺少歌曲列表")
     return items.requireQQMusicSongs("client_search_cp") { item ->
         qqMusicSong(
+            platformId = item.optLong("songid").takeIf { it > 0 }?.toString(),
+            mediaId = item.optJSONObject("file")?.optCleanString("media_mid") ?: item.optCleanString("strMediaMid"),
             mid = item.optCleanString("songmid"),
             name = item.optCleanString("songname"),
             singers = item.optJSONArray("singer"),
@@ -126,6 +130,8 @@ internal fun formatQQMusicDuration(seconds: Long): String {
 }
 
 private fun qqMusicSong(
+    platformId: String?,
+    mediaId: String?,
     mid: String?,
     name: String?,
     singers: JSONArray?,
@@ -136,6 +142,8 @@ private fun qqMusicSong(
     if (mid == null || name == null) return null
     return SongSearchInfo(
         id = mid,
+        platformId = platformId,
+        mediaId = mediaId,
         songName = name,
         singer = singers?.mapObjectsNotNull { singer -> singer.optCleanString("name") }.orEmpty().joinToString("/"),
         duration = formatQQMusicDuration(intervalSeconds),

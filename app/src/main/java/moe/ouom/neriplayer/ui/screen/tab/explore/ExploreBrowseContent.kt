@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -375,6 +376,7 @@ internal fun QQMusicExploreContent(
     gridState: LazyGridState,
     isTabletLayout: Boolean = false
 ) {
+    val downloadPresenceVersion by moe.ouom.neriplayer.core.download.GlobalDownloadManager.downloadPresenceVersion.collectAsStateWithLifecycle()
     val miniPlayerHeight = LocalMiniPlayerHeight.current
     val hasContent = state.shelves.isNotEmpty() || state.playlists.isNotEmpty()
     when {
@@ -462,6 +464,7 @@ internal fun QQMusicExploreContent(
                             songs = shelf.songs,
                             onSongClick = onSongClick,
                             favoriteSongLookup = favoriteSongLookup,
+                            downloadPresenceVersion = downloadPresenceVersion,
                             onFavoriteToggle = onFavoriteToggle,
                             onShowSnackbar = onShowSnackbar,
                             offlineMode = offlineMode

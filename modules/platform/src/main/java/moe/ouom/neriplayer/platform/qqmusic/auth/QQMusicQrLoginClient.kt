@@ -296,6 +296,50 @@ class QQMusicQrLoginClient internal constructor(
             graphCookies["pt_oauth_token"] = token
         }
 
+        val code = authorizeQqCode(state, graphCookies, pSkey)
+        val body = JSONObject()
+            .put(
+                "comm",
+                JSONObject()
+                    .put("g_tk", 5381)
+                    .put("platform", "yqq")
+                    .put("ct", 24)
+                    .put("cv", 0)
+                    .put("tmeLoginType", 2)
+            )
+            .put(
+                "req",
+                JSONObject()
+                    .put("module", "QQConnectLogin.LoginServer")
+                    .put("method", "QQLogin")
+                    .put("param", JSONObject().put("code", code))
+            )
+            .toString()
+            .toRequestBody(JSON_MEDIA_TYPE)
+        val login = execute(
+            client = client,
+            request = Request.Builder()
+                .url(QQ_MUSICU_URL)
+                .header("User-Agent", QQ_LOGIN_USER_AGENT)
+                .post(body)
+                .build(),
+            maxBytes = QQ_QR_MAX_TEXT_BYTES
+        )
+        if (login.code !in 200..299) {
+            throw IOException("QQ Music credential exchange failed with HTTP ${login.code}")
+        }
+        return parseQqMusicLoginCredential(
+            raw = login.body.toString(StandardCharsets.UTF_8),
+            expectedLoginType = 2
+        )
+    }
+
+    private fun authorizeQqCode(
+        state: QrState.Qq,
+        graphCookies: Map<String, String>,
+        pSkey: String,
+    ): String {
+        val client = baseClient
         val oauthState = randomHex(16)
         val ui = randomHex(16).let { value ->
             "${value.take(8)}-${value.substring(8, 12)}-${value.substring(12, 16)}-" +
@@ -350,42 +394,7 @@ class QQMusicQrLoginClient internal constructor(
         if (callbackStates.singleOrNull() != oauthState) {
             throw IOException("QQ authorization state does not match")
         }
-
-        val body = JSONObject()
-            .put(
-                "comm",
-                JSONObject()
-                    .put("g_tk", 5381)
-                    .put("platform", "yqq")
-                    .put("ct", 24)
-                    .put("cv", 0)
-                    .put("tmeLoginType", 2)
-            )
-            .put(
-                "req",
-                JSONObject()
-                    .put("module", "QQConnectLogin.LoginServer")
-                    .put("method", "QQLogin")
-                    .put("param", JSONObject().put("code", code))
-            )
-            .toString()
-            .toRequestBody(JSON_MEDIA_TYPE)
-        val login = execute(
-            client = client,
-            request = Request.Builder()
-                .url(QQ_MUSICU_URL)
-                .header("User-Agent", QQ_LOGIN_USER_AGENT)
-                .post(body)
-                .build(),
-            maxBytes = QQ_QR_MAX_TEXT_BYTES
-        )
-        if (login.code !in 200..299) {
-            throw IOException("QQ Music credential exchange failed with HTTP ${login.code}")
-        }
-        return parseQqMusicLoginCredential(
-            raw = login.body.toString(StandardCharsets.UTF_8),
-            expectedLoginType = 2
-        )
+        return code
     }
 
     private fun createWechatSession(): QQMusicQrLoginSession {
@@ -675,28 +684,7 @@ class QQMusicQrLoginClient internal constructor(
                 append("k$index:$value;")
             }
         }
-        val reserved = JSONObject()
-            .put("harmony", "0")
-            .put("clone", "0")
-            .put("containe", "")
-            .put("oz", "UhYmelwouA+V2nPWbOvLTgN2/m8jwGB+yUB5v9tysQg=")
-            .put("oo", "Xecjt+9S1+f8Pz2VLSxgpw==")
-            .put("kelong", "0")
-            .put(
-                "uptimes",
-                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
-                    .withZone(ZoneOffset.UTC)
-                    .format(Instant.ofEpochMilli(nowEpochMs - 3_600_000L))
-            )
-            .put("multiUser", "0")
-            .put("bod", "Xiaomi")
-            .put("dv", "sagit")
-            .put("firstLevel", "")
-            .put("manufact", "Xiaomi")
-            .put("name", "MI 6")
-            .put("host", "se.infra")
-            .put("kernel", "Linux 5.4.0-54-generic (android-build@google.com)")
-            .toString()
+        val reserved = qimeiReserved(nowEpochMs)
         val payload = JSONObject()
             .put("androidId", device.androidId)
             .put("platformId", 1)
@@ -776,6 +764,31 @@ class QQMusicQrLoginClient internal constructor(
             "User-Agent" to QQ_LOGIN_USER_AGENT
         )
         return QimeiEnvelope(body = body, headers = headers)
+    }
+
+    private fun qimeiReserved(nowEpochMs: Long): String {
+        return JSONObject()
+            .put("harmony", "0")
+            .put("clone", "0")
+            .put("containe", "")
+            .put("oz", "UhYmelwouA+V2nPWbOvLTgN2/m8jwGB+yUB5v9tysQg=")
+            .put("oo", "Xecjt+9S1+f8Pz2VLSxgpw==")
+            .put("kelong", "0")
+            .put(
+                "uptimes",
+                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
+                    .withZone(ZoneOffset.UTC)
+                    .format(Instant.ofEpochMilli(nowEpochMs - 3_600_000L))
+            )
+            .put("multiUser", "0")
+            .put("bod", "Xiaomi")
+            .put("dv", "sagit")
+            .put("firstLevel", "")
+            .put("manufact", "Xiaomi")
+            .put("name", "MI 6")
+            .put("host", "se.infra")
+            .put("kernel", "Linux 5.4.0-54-generic (android-build@google.com)")
+            .toString()
     }
 
     private fun encryptQimeiKey(cryptKey: String): ByteArray {

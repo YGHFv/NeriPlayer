@@ -33,7 +33,7 @@ data class PlaybackLoudnessSourceOffsets(
             PlaybackAudioSource.BILIBILI -> bilibiliDb
             PlaybackAudioSource.YOUTUBE_MUSIC -> youtubeMusicDb
             PlaybackAudioSource.LOCAL, PlaybackAudioSource.SUBSONIC -> localDb
-            null -> DEFAULT_PLAYBACK_LOUDNESS_SOURCE_OFFSET_DB
+            PlaybackAudioSource.QQ_MUSIC, null -> DEFAULT_PLAYBACK_LOUDNESS_SOURCE_OFFSET_DB
         }
         return normalizePlaybackLoudnessSourceOffsetDb(raw)
     }

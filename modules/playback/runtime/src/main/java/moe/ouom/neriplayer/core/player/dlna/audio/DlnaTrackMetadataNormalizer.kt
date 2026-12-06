@@ -79,6 +79,7 @@ object DlnaTrackMetadataNormalizer {
         }
         if (trimmed.isBlank()) {
             return when (source) {
+                PlaybackAudioSource.QQ_MUSIC -> "QQ Music"
                 PlaybackAudioSource.NETEASE -> neteaseFallbackAlbum
                 PlaybackAudioSource.BILIBILI -> biliFallbackAlbum
                 PlaybackAudioSource.YOUTUBE_MUSIC -> youtubeFallbackAlbum

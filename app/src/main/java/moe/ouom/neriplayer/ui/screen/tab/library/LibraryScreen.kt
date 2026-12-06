@@ -646,27 +646,41 @@ fun LibraryScreen(
                             offlineMode = offlineMode
                         ) }
 
-                        LibraryTab.QQMUSIC -> LibraryPullToRefresh(
-                            refreshing = ui.qqMusicRefreshing,
-                            enabled = !offlineMode &&
-                                ui.qqMusicLoggedIn &&
-                                topAppBarState.collapsedFraction <= 0.01f,
-                            onRefresh = vm::refreshQqMusicPlaylists
-                        ) { QqMusicPlaylistList(
-                            playlists = ui.qqMusicPlaylists,
-                            error = ui.qqMusicError,
-                            warning = ui.qqMusicWarning,
-                            loggedIn = ui.qqMusicLoggedIn,
-                            refreshing = ui.qqMusicRefreshing,
-                            listState = qqMusicListState,
-                            onClick = onQqMusicPlaylistClick,
-                            onRetry = vm::refreshQqMusicPlaylists,
-                            offlineMode = offlineMode
-                        ) }
+                        LibraryTab.QQMUSIC -> QqMusicLibraryTab(ui, vm, offlineMode, topAppBarState, qqMusicListState, onQqMusicPlaylistClick)
+
                     }
                 }
             }
         }
     }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QqMusicLibraryTab(
+    ui: moe.ouom.neriplayer.ui.viewmodel.tab.LibraryUiState,
+    vm: LibraryViewModel,
+    offlineMode: Boolean,
+    topAppBarState: TopAppBarState,
+    qqMusicListState: LazyListState,
+    onQqMusicPlaylistClick: (QQMusicPlaylist) -> Unit
+) {
+    LibraryPullToRefresh(
+                                refreshing = ui.qqMusicRefreshing,
+                                enabled = !offlineMode &&
+                                    ui.qqMusicLoggedIn &&
+                                    topAppBarState.collapsedFraction <= 0.01f,
+                                onRefresh = vm::refreshQqMusicPlaylists
+                            ) { QqMusicPlaylistList(
+                                playlists = ui.qqMusicPlaylists,
+                                error = ui.qqMusicError,
+                                warning = ui.qqMusicWarning,
+                                loggedIn = ui.qqMusicLoggedIn,
+                                refreshing = ui.qqMusicRefreshing,
+                                listState = qqMusicListState,
+                                onClick = onQqMusicPlaylistClick,
+                                onRetry = vm::refreshQqMusicPlaylists,
+                                offlineMode = offlineMode
+                            ) }
 }

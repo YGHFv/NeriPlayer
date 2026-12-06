@@ -1,6 +1,5 @@
 package moe.ouom.neriplayer.core.player
 
-import moe.ouom.neriplayer.core.player.host.PlayerDependencies
 import moe.ouom.neriplayer.core.player.lifecycle.engine.PlaybackPlayerErrorHandling
 import moe.ouom.neriplayer.core.player.lifecycle.engine.PlaybackPlayerListener
 import moe.ouom.neriplayer.core.player.lifecycle.engine.PlayerManagerPlaybackPlayerErrorPort
@@ -24,6 +23,7 @@ import moe.ouom.neriplayer.core.player.state.NowPlayingStateOwner
 import moe.ouom.neriplayer.core.player.state.PlaybackResumeOwner
 import moe.ouom.neriplayer.core.player.url.resolve.BiliPlaybackUrls
 import moe.ouom.neriplayer.core.player.url.resolve.LocalPlaybackUrls
+import moe.ouom.neriplayer.core.player.host.PlayerDependencies
 import moe.ouom.neriplayer.core.player.url.resolve.QQMusicPlaybackUrls
 import moe.ouom.neriplayer.core.player.url.resolve.NeteasePlaybackUrls
 import moe.ouom.neriplayer.core.player.url.ListenTogetherStreams
@@ -62,7 +62,7 @@ internal object PlayerManagerUrlWiring {
         neteaseFallbackResolver: NeteaseFallbackResolver,
         listenTogetherStreams: ListenTogetherStreams
     ): PlatformPlaybackUrls = PlatformPlaybackUrls(
-        qqMusic = QQMusicPlaybackUrls(engine, PlayerManager.playerPreferences, { PlayerManager.qqMusicClient }, trafficAwarePlaybackQuality, neteaseFallbackResolver, PlayerManagerPlaybackUrlEventsPort),
+        qqMusic = QQMusicPlaybackUrls(engine, PlayerManager.playerPreferences, { PlayerDependencies.repositories.qqMusicClient }, trafficAwarePlaybackQuality, neteaseFallbackResolver, PlayerManagerPlaybackUrlEventsPort),
         netease = NeteasePlaybackUrls(
             engine, { PlayerManager.neteaseClient }, trafficAwarePlaybackQuality,
             neteaseFallbackResolver, listenTogetherStreams, PlayerManagerPlaybackUrlEventsPort

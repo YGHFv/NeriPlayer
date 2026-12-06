@@ -585,7 +585,7 @@ object AutoSettingsSchema {
         @AutoSetting(
             key = "home_major_order",
             type = SettingValueType.String,
-            defaultString = "continue,radar,trending,recommended,bilibili",
+            defaultString = "continue,radar,trending,recommended,bilibili,qq_music",
             order = 71,
             ui = SettingUiType.Custom
         )

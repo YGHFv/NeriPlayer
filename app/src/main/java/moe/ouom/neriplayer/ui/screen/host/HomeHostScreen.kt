@@ -476,48 +476,20 @@ internal fun HomeHostScreen(
                                     if (selected != null) return@HomeScreen
                                     skipDetailCloseAnimation = false
                                     captureHomeScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = pl.id,
-                                            name = pl.name,
-                                            picUrl = pl.picUrl,
-                                            trackCount = pl.trackCount,
-                                            source = "netease"
-                                        )
-                                    }
+                                    recordHostPlaylistOpen(pl.id, pl.name, pl.picUrl, pl.trackCount, "netease")
                                     openHomeSelectedItem(HomeSelectedItem.Netease(pl))
                                 },
                                 onYouTubeCreatorClick = onYouTubeCreatorClick,
                                 onYouTubeMusicPlaylistClick = { pl ->
                                     skipDetailCloseAnimation = false
                                     captureHomeScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = stableYouTubeMusicId(
-                                                pl.playlistId.ifBlank { pl.browseId }
-                                            ),
-                                            name = pl.title,
-                                            picUrl = pl.coverUrl,
-                                            trackCount = pl.trackCount,
-                                            source = "youtubeMusic",
-                                            browseId = pl.browseId,
-                                            playlistId = pl.playlistId
-                                        )
-                                    }
+                                    recordHostYouTubePlaylistOpen(pl)
                                     openHomeSelectedItem(HomeSelectedItem.YouTubeMusic(pl))
                                 },
                                 onQqMusicPlaylistClick = { pl ->
                                     skipDetailCloseAnimation = false
                                     captureHomeScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = pl.id,
-                                            name = pl.title,
-                                            picUrl = pl.coverUrl,
-                                            trackCount = pl.trackCount,
-                                            source = "qqmusic"
-                                        )
-                                    }
+                                    recordHostPlaylistOpen(pl.id, pl.title, pl.coverUrl, pl.trackCount, "qqmusic")
                                     openHomeSelectedItem(HomeSelectedItem.QqMusic(pl))
                                 },
                                 onOpenRecent = { entry ->
@@ -668,12 +640,7 @@ internal fun HomeHostScreen(
                             }
 
                             is HomeSelectedItem.QqMusic -> {
-                                QQMusicPlaylistDetailScreen(
-                                    playlist = current.playlist,
-                                    onBack = { selected = null },
-                                    onSongClick = onSongClick,
-                                    offlineMode = offlineMode
-                                )
+                                HostQqMusicPlaylist(current.playlist, { selected = null }, onSongClick, offlineMode)
                             }
 
                             is HomeSelectedItem.BiliMusicRank -> {
