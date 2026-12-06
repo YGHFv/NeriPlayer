@@ -1,9 +1,9 @@
 package moe.ouom.neriplayer.core.player.download.source
 
+import moe.ouom.neriplayer.core.player.download.ResolvedDownloadSource
+import moe.ouom.neriplayer.core.player.download.YouTubeDownloadResolveAttempt
 import moe.ouom.neriplayer.core.download.host.DownloadHosts
 import moe.ouom.neriplayer.data.identity.identity
-
-import moe.ouom.neriplayer.core.player.download.AudioDownloadManager
 import moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadTransferPolicy
 import androidx.core.net.toUri
 import kotlinx.coroutines.withTimeoutOrNull
@@ -49,10 +49,10 @@ internal object AudioDownloadSourceResolver {
     internal fun isQQMusicSource(song: SongItem): Boolean =
         song.channelId == ListenTogetherChannels.QQ_MUSIC
 
-    internal suspend fun resolveServer(song: SongItem): AudioDownloadManager.ResolvedDownloadSource {
+    internal suspend fun resolveServer(song: SongItem): ResolvedDownloadSource {
         val repository = DownloadHosts.sources.subsonicRepository ?: throw SubsonicException.accountUnavailable()
         val source = repository.download(song)
-        return AudioDownloadManager.ResolvedDownloadSource(
+        return ResolvedDownloadSource(
             url = source.url,
             mimeType = source.mimeType,
             fileExtensionHint = source.fileExtensionHint,
@@ -63,7 +63,7 @@ internal object AudioDownloadSourceResolver {
 
     internal sealed interface NeteaseDownloadLookup {
         data class Resolved(
-            val source: AudioDownloadManager.ResolvedDownloadSource
+            val source: ResolvedDownloadSource
         ) : NeteaseDownloadLookup
 
         data object ExplicitlyUnavailable : NeteaseDownloadLookup
@@ -74,7 +74,7 @@ internal object AudioDownloadSourceResolver {
     internal suspend fun resolveNetease(
         songId: Long,
         preferredQuality: String
-    ): AudioDownloadManager.ResolvedDownloadSource? = resolveNeteaseWithLookups(
+    ): ResolvedDownloadSource? = resolveNeteaseWithLookups(
         songId = songId,
         preferredQuality = preferredQuality,
         eapiLookup = { id, level ->
@@ -96,7 +96,7 @@ internal object AudioDownloadSourceResolver {
         preferredQuality: String,
         eapiLookup: suspend (Long, String) -> NeteaseDownloadLookup,
         weapiLookup: (Long, Int) -> NeteaseDownloadLookup
-    ): AudioDownloadManager.ResolvedDownloadSource? {
+    ): ResolvedDownloadSource? {
         val refusals = HashSet<NeteaseDownloadLookup>()
         for (level in downloadQualityFallbacks(preferredQuality)) {
             val primary = eapiLookup(songId, level)
@@ -169,7 +169,7 @@ internal object AudioDownloadSourceResolver {
                 }
                 val finalUrl = ensureHttps(parsed.url)
                 NeteaseDownloadLookup.Resolved(
-                    AudioDownloadManager.ResolvedDownloadSource(
+                    ResolvedDownloadSource(
                         url = finalUrl,
                         mimeType = guessMimeFromUrl(finalUrl),
                         fileExtensionHint = parsed.type
@@ -201,7 +201,7 @@ internal object AudioDownloadSourceResolver {
         preferredQuality: String,
         forceRefresh: Boolean = false,
         avoidDirect: Boolean = false
-    ): AudioDownloadManager.ResolvedDownloadSource? {
+    ): ResolvedDownloadSource? {
         val videoId = extractYouTubeMusicVideoId(song.mediaUri) ?: return null
         var directPlayableAudio: YouTubePlayableAudio? = null
         var fallbackPlayableAudio: YouTubePlayableAudio? = null
@@ -250,7 +250,7 @@ internal object AudioDownloadSourceResolver {
             NPLogger.w(TAG, "YouTube Music 未拿到直链，回退 HLS: videoId=$videoId")
         }
         if (playableAudio.streamType == YouTubePlayableStreamType.HLS) {
-            return AudioDownloadManager.ResolvedDownloadSource(
+            return ResolvedDownloadSource(
                 url = playableAudio.url,
                 mimeType = "audio/aac",
                 fileExtensionHint = "aac",
@@ -258,7 +258,7 @@ internal object AudioDownloadSourceResolver {
                 contentLength = playableAudio.contentLength
             )
         }
-        return AudioDownloadManager.ResolvedDownloadSource(
+        return ResolvedDownloadSource(
             url = playableAudio.url,
             mimeType = playableAudio.mimeType ?: guessMimeFromUrl(playableAudio.url),
             fileExtensionHint = extFromUrl(playableAudio.url),
@@ -269,7 +269,7 @@ internal object AudioDownloadSourceResolver {
 
     private suspend fun resolveYouTubeMusicDownloadAudio(
         videoId: String,
-        attempt: AudioDownloadManager.YouTubeDownloadResolveAttempt,
+        attempt: YouTubeDownloadResolveAttempt,
         preferredQuality: String,
         avoidDirect: Boolean
     ): YouTubePlayableAudio? {
@@ -323,7 +323,7 @@ internal object AudioDownloadSourceResolver {
     /** 兼容 facade 的来源解析入口，实际逻辑仍留在 resolver 内 */
     internal suspend fun resolveYouTubeMusicDownloadAudioForManager(
         videoId: String,
-        attempt: AudioDownloadManager.YouTubeDownloadResolveAttempt,
+        attempt: YouTubeDownloadResolveAttempt,
         preferredQuality: String,
         avoidDirect: Boolean
     ): YouTubePlayableAudio? = resolveYouTubeMusicDownloadAudio(
@@ -336,7 +336,7 @@ internal object AudioDownloadSourceResolver {
     internal suspend fun resolveBili(
         song: SongItem,
         preferredQuality: String
-    ): AudioDownloadManager.ResolvedDownloadSource? {
+    ): ResolvedDownloadSource? {
         if (!isBiliSource(song)) {
             return null
         }
@@ -348,7 +348,7 @@ internal object AudioDownloadSourceResolver {
                 preferredKeyOverride = preferredQuality
             )
         val url = chosen?.url ?: return null
-        return AudioDownloadManager.ResolvedDownloadSource(
+        return ResolvedDownloadSource(
             url = url,
             mimeType = chosen.mimeType,
             fileExtensionHint = mimeToExt(chosen.mimeType),
@@ -359,7 +359,7 @@ internal object AudioDownloadSourceResolver {
     internal suspend fun resolveQQMusic(
         song: SongItem,
         preferredQuality: String
-    ): AudioDownloadManager.ResolvedDownloadSource? {
+    ): ResolvedDownloadSource? {
         if (!isQQMusicSource(song)) return null
         val songMid = song.audioId?.trim()?.takeIf(String::isNotBlank) ?: return null
         val stream = DownloadHosts.sources.qqMusicClient.getPlaybackStream(
@@ -371,7 +371,7 @@ internal object AudioDownloadSourceResolver {
             // Never save an official 30-second preview as if it were a full track.
             allowPreview = false
         )
-        return AudioDownloadManager.ResolvedDownloadSource(
+        return ResolvedDownloadSource(
             url = stream.url,
             candidateUrls = stream.candidateUrls.filterNot { it == stream.url }.distinct(),
             mimeType = stream.mimeType,
