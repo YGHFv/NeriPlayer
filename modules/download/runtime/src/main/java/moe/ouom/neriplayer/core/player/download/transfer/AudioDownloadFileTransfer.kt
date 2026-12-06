@@ -3,7 +3,6 @@ package moe.ouom.neriplayer.core.player.download.transfer
 import moe.ouom.neriplayer.core.player.download.DownloadedPayloadSummary
 import moe.ouom.neriplayer.data.model.download.DownloadProgress
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -416,7 +415,7 @@ internal class AudioDownloadFileTransfer(
                 attemptId,
                 operationId
             ) {
-                FileOutputStream(destFile, appending)
+                AudioDownloadTransferPolicy.openWorkingFileOutput(destFile, appending)
             }
             val guardedOutput = DownloadStorageSpaceGuard.global.guardOutput(
                 output = output,
@@ -577,7 +576,7 @@ internal class AudioDownloadFileTransfer(
             attemptId,
             operationId
         ) {
-            FileOutputStream(destFile, resumedBytes > 0L)
+            AudioDownloadTransferPolicy.openWorkingFileOutput(destFile, resumedBytes > 0L)
         }
         val guardedOutput = DownloadStorageSpaceGuard.global.guardOutput(
             output = output,
