@@ -27,6 +27,7 @@ import android.annotation.SuppressLint
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -44,6 +45,7 @@ import moe.ouom.neriplayer.data.model.music.MusicPlatform
 import moe.ouom.neriplayer.data.model.music.SongDetails
 import moe.ouom.neriplayer.data.model.music.SongSearchInfo
 import moe.ouom.neriplayer.network.http.awaitResponse
+import moe.ouom.neriplayer.platform.search.api.client.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -51,7 +53,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-private enum class SearchBackend { DESKTOP, LEGACY }
+private enum class SearchBackend { DESKTOP, WEB, LEGACY }
 
 private data class SearchSessionKey(
     val query: String,
@@ -104,6 +106,7 @@ class QQMusicSearchApi(
                     page = normalizedPage,
                     auth = auth
                 )
+                SearchBackend.WEB -> return@withContext searchWeb(normalizedKeyword, normalizedPage)
                 SearchBackend.LEGACY -> return@withContext searchLegacy(
                     keyword = normalizedKeyword,
                     page = normalizedPage,
@@ -114,19 +117,23 @@ class QQMusicSearchApi(
 
             try {
                 val songs = searchDesktop(normalizedKeyword, normalizedPage, auth)
+                if (songs.isEmpty() && normalizedPage == 1) throw QQMusicResponseException("Empty desktop result; checking web search")
                 pinnedSearchBackends[sessionKey] = SearchBackend.DESKTOP
                 songs
             } catch (error: CancellationException) {
                 throw error
             } catch (desktopError: Exception) {
+                if (desktopError is QQMusicHttpException && desktopError.statusCode == 429) throw desktopError
                 NPLogger.w(
                     TAG,
                     "QQ desktop search failed, falling back to legacy: " +
                         "page=$normalizedPage, ${desktopError.javaClass.simpleName}"
                 )
                 try {
-                    val songs = searchLegacy(normalizedKeyword, normalizedPage, auth)
-                    pinnedSearchBackends[sessionKey] = SearchBackend.LEGACY
+                    val songs = searchQQMusicWithFallback(listOf(
+                        { searchWeb(normalizedKeyword, normalizedPage).also { if (it.isNotEmpty()) pinnedSearchBackends[sessionKey] = SearchBackend.WEB } },
+                        { searchLegacy(normalizedKeyword, normalizedPage, auth).also { pinnedSearchBackends[sessionKey] = SearchBackend.LEGACY } }
+                    ))
                     songs
                 } catch (error: CancellationException) {
                     throw error
@@ -136,6 +143,18 @@ class QQMusicSearchApi(
                 }
             }
         }
+    }
+
+    private suspend fun searchWeb(keyword: String, page: Int): List<SongSearchInfo> {
+        val payload = buildQQMusicuPayload(
+            "req", "music.search.SearchCgiService", "DoSearchForQQMusicMobile",
+            JSONObject().put("query", keyword).put("search_type", 0)
+                .put("num_per_page", QQ_MUSIC_SEARCH_PAGE_SIZE).put("page_num", page)
+        )
+        val url = QQ_MUSIC_MUSICU_URL.toHttpUrl().newBuilder()
+            .addQueryParameter("format", "json").addQueryParameter("data", payload).build()
+        val text = executeRequest(Request.Builder().url(url).withQQMusicAuthHeaders().build()) as String
+        return parseQQMusicuSearchSongs(parseQQMusicJson(text))
     }
 
     private suspend fun searchDesktop(
@@ -166,7 +185,7 @@ class QQMusicSearchApi(
                 .withQQMusicDesktopHeaders(auth)
                 .build()
         ) as String
-        val root = JSONObject(responseJson)
+        val root = parseQQMusicJson(responseJson)
         val gatewayCode = root.optInt("code", -1)
         val response = root.optJSONObject("req_0")
             ?: throw IOException("QQ desktop search response is missing req_0")
@@ -224,7 +243,7 @@ class QQMusicSearchApi(
         val responseJson = executeRequest(
             Request.Builder().url(url).withQQMusicAuthHeaders().build()
         ) as String
-        val searchResult = json.decodeFromString<QQMusicSearchResponse>(responseJson)
+        val searchResult = json.decodeFromString<QQMusicSearchResponse>(parseQQMusicJson(responseJson).toString())
         if (searchResult.code != 0 || searchResult.subcode != 0) {
             throw IOException(
                 "QQ legacy search rejected: code=${searchResult.code} " +
@@ -466,18 +485,19 @@ class QQMusicSearchApi(
                 .put("authst", auth.musicKey)
                 .put("tmeLoginType", auth.loginType)
                 .put("ct", 11)
-                .put("cv", 0)
+                .put("cv", "1003006")
                 .put("format", "json")
         } else {
             JSONObject()
                 .put("uin", "0")
                 .put("ct", 11)
-                .put("cv", 0)
+                .put("cv", "1003006")
                 .put("format", "json")
         }
     }
 
     private fun Request.Builder.withQQMusicAuthHeaders(): Request.Builder {
+        header("Origin", "https://y.qq.com")
         header("Referer", QQ_MUSIC_REFERER)
         header("User-Agent", QQ_MUSIC_USER_AGENT)
         val cookies = authProvider().cookies
@@ -488,6 +508,7 @@ class QQMusicSearchApi(
     private fun Request.Builder.withQQMusicDesktopHeaders(
         auth: QQMusicAuthBundle
     ): Request.Builder {
+        header("Origin", "https://y.qq.com")
         header("Referer", QQ_MUSIC_REFERER)
         header("User-Agent", QQ_MUSIC_USER_AGENT)
         if (auth.hasLoginCookies()) {
