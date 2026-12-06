@@ -23,6 +23,7 @@ import okio.BufferedSink
 import okio.BufferedSource
 import okio.buffer
 import okio.sink
+import moe.ouom.neriplayer.core.download.WorkingResumeFingerprint
 
 internal fun shouldTryNextDownloadMirror(
     error: Throwable,
@@ -277,7 +278,7 @@ internal class AudioDownloadFileTransfer(
         operationId: String?,
         transferGeneration: Long?,
         resumedBytes: Long,
-        resumeFingerprint: ManagedDownloadStorage.WorkingResumeFingerprint?,
+        resumeFingerprint: WorkingResumeFingerprint?,
         startNs: Long,
         requireCompleteResponse: Boolean = false
     ): DownloadedPayloadSummary {
@@ -768,7 +769,7 @@ internal class AudioDownloadFileTransfer(
         request: Request,
         start: Long,
         requestedChunkLength: Long,
-        resumeFingerprint: ManagedDownloadStorage.WorkingResumeFingerprint?,
+        resumeFingerprint: WorkingResumeFingerprint?,
         sink: BufferedSink,
         displayFileName: String,
         songId: Long,
