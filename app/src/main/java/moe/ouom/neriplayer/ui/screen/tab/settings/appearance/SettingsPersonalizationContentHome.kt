@@ -150,8 +150,8 @@ internal fun SettingsPersonalizationHomeCard(
             title = stringResource(CoreCommonR.string.settings_personalization_home_section),
             description = stringResource(layout.descriptionRes)
         )
-        HomeReorderableColumn(items = layout.editor.order, onReorder = layout.editor.reorder) { index, id, _ ->
-            HomeSectionSettingsRow(layout, index, id, actions, highlightTargetId, highlightPulse, onHighlightFinished)
+        HomeReorderableColumn(items = layout.editor.order, onReorder = layout.editor.reorder) { index, id, isDragging ->
+            HomeSectionSettingsRow(layout, index, id, isDragging, actions, highlightTargetId, highlightPulse, onHighlightFinished)
         }
 
         LazyAnimatedVisibility(visible = !homeStartAvailable) {
@@ -170,6 +170,7 @@ private fun ReorderableColumnScope.HomeSectionSettingsRow(
     layout: HomeSectionLayout,
     index: Int,
     id: String,
+    isDragging: Boolean,
     actions: HomeSectionSettingsActions,
     highlightTargetId: String?,
     highlightPulse: Int,
@@ -181,17 +182,19 @@ private fun ReorderableColumnScope.HomeSectionSettingsRow(
     val expansion = remember(id) { mutableStateOf(false) }
     if (children is HomeFeedKinds) RevealFeedOnSearch(expansion, highlightTargetId, highlightPulse)
     ReorderableItem {
-        SettingsHomeCardSwitch(
-            title = title, icon = row.icon, checked = row.checked,
-            onCheckedChange = { layout.setVisible(id, it) },
-            expanded = expansion.value,
-            onToggleExpanded = if (children != null) ({ expansion.value = !expansion.value }) else null,
-            targetId = layout.targetPrefix + id,
-            highlightTargetId = highlightTargetId,
-            highlightPulse = highlightPulse,
-            onHighlightFinished = onHighlightFinished,
-            leadingExtra = { HomeReorderHandleIcon(title, layout.editor.order, index, layout.editor.reorder) }
-        )
+        ReorderDragLift(isDragging) {
+            SettingsHomeCardSwitch(
+                title = title, icon = row.icon, checked = row.checked,
+                onCheckedChange = { layout.setVisible(id, it) },
+                expanded = expansion.value,
+                onToggleExpanded = if (children != null) ({ expansion.value = !expansion.value }) else null,
+                targetId = layout.targetPrefix + id,
+                highlightTargetId = highlightTargetId,
+                highlightPulse = highlightPulse,
+                onHighlightFinished = onHighlightFinished,
+                leadingExtra = { HomeReorderHandleIcon(title, layout.editor.order, index, layout.editor.reorder) }
+            )
+        }
     }
     when (val openChildren = children.takeIf { expansion.value }) {
         is HomeSubSections -> HomeSubSectionList(id, openChildren, actions)
@@ -258,16 +261,18 @@ private fun HomeSubSectionList(parentId: String, sections: HomeSubSections, acti
         items = editor.order,
         onReorder = editor.reorder,
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp)
-    ) { index, id, _ ->
+    ) { index, id, isDragging ->
         val visible = id !in sections.hidden
         val title = stringResource(homeSubSectionTitles.getValue(id))
         ReorderableItem {
-            HomeSubSectionSwitch(
-                title = title,
-                checked = visible,
-                onCheckedChange = { actions.setSubVisible(parentId, id, it) },
-                leadingContent = { HomeReorderHandleIcon(title, editor.order, index, editor.reorder) }
-            )
+            ReorderDragLift(isDragging) {
+                HomeSubSectionSwitch(
+                    title = title,
+                    checked = visible,
+                    onCheckedChange = { actions.setSubVisible(parentId, id, it) },
+                    leadingContent = { HomeReorderHandleIcon(title, editor.order, index, editor.reorder) }
+                )
+            }
         }
     }
 }
