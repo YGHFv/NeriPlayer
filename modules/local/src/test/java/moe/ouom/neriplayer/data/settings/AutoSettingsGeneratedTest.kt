@@ -455,8 +455,10 @@ class AutoSettingsGeneratedTest {
     fun inheritedPlaybackSectionKeepsEveryGeneratedSetting() {
         val settings = AutoSettingsMetadata.settingsIn(AutoSettingsSections.playback)
 
-        assertEquals(42, settings.size)
-        assertEquals(42, settings.map { it.keyName }.toSet().size)
+        assertEquals(44, settings.size)
+        assertEquals(44, settings.map { it.keyName }.toSet().size)
+        assertEquals(7, AutoSettingsSchema.playback.lanHostPermissions.defaultValue)
+        assertEquals(0, AutoSettingsSchema.playback.lanNudgeMs.defaultValue)
         assertEquals("playback_fade_in", settings.first().keyName)
         assertEquals(
             AutoSettingsSections.playback,
