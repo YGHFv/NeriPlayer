@@ -132,6 +132,7 @@ internal fun PlayerManager.stopPlaybackPreservingQueueImpl(clearMediaUrl: Boolea
         reason = "stop_playback_preserving_queue"
     )
     stopPlayerForQueuePreservation()
+    moe.ouom.neriplayer.core.player.dlna.session.PlayerManagerDlnaAdapter.onQueueStopRequested()
     restoreQueueAfterStop(clearMediaUrl)
     consecutivePlayFailures = 0
     logQueueStopComplete()

@@ -591,7 +591,7 @@ internal suspend fun PlayerManager.getBiliAudioUrl(
         )
 
         if (audioStream?.url != null) {
-            NPLogger.d("NERI-PlayerManager-BiliAudioUrl", audioStream.url)
+            NPLogger.d("NERI-PlayerManager-BiliAudioUrl", playbackLogReference(audioStream.url))
             SongUrlResult.Success(
                 url = audioStream.url,
                 candidateUrls = audioStream.candidateUrls,
@@ -634,7 +634,10 @@ internal suspend fun PlayerManager.getYouTubeMusicAudioUrl(
     suppressError: Boolean = false,
     forceRefresh: Boolean = false,
     youtubeRecoveryStrategy: YouTubePlaybackRecoveryStrategy? = null,
-    sideEffects: RefreshResolverSideEffects = RefreshResolverSideEffects()
+    sideEffects: RefreshResolverSideEffects = RefreshResolverSideEffects(),
+    preferM4aOverride: Boolean = false,
+    // DLNA 只能把单个文件交给渲染器，HLS 播放列表里的分片地址无法被渲染器解析
+    requireDirectOverride: Boolean = false
 ): SongUrlResult = withContext(Dispatchers.IO) {
     val videoId = extractYouTubeMusicVideoId(song.mediaUri)
     if (videoId.isNullOrBlank()) {
@@ -650,9 +653,9 @@ internal suspend fun PlayerManager.getYouTubeMusicAudioUrl(
     try {
         val preferredQuality = youtubeRecoveryStrategy?.preferredQualityOverride
             ?: effectiveYouTubeQuality()
-        val requireDirect = youtubeRecoveryStrategy?.requireDirect ?: false
-        // 首播保留用户选择; 出错恢复时才切到更稳的 m4a 直链
-        val preferM4a = youtubeRecoveryStrategy?.preferM4a ?: false
+        val requireDirect = resolveYouTubeRequireDirect(youtubeRecoveryStrategy, requireDirectOverride)
+        // 首播保留用户选择; 出错恢复或 DLNA 投送时切到兼容性更高的 m4a 直链
+        val preferM4a = youtubeRecoveryStrategy?.preferM4a ?: preferM4aOverride
         val resolvedPlayableAudio = youtubeMusicPlaybackRepository.getBestPlayableAudio(
             videoId = videoId,
             preferredQualityOverride = preferredQuality,

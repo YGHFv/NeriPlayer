@@ -201,6 +201,7 @@ private fun PlayerManager.stopPlaybackForRelease() {
 private fun PlayerManager.releaseUsbSessionsAndJobs() {
     playbackSoundOwner.cancelPersistenceForRelease()
     usbPlaybackRouteOwner.release()
+    moe.ouom.neriplayer.core.player.dlna.session.DlnaCastManager.release()
 }
 
 private fun PlayerManager.releaseMediaJobsAndLyrics(): Unit = synchronized(this) {
