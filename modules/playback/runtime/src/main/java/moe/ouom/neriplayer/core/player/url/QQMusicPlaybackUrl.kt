@@ -108,7 +108,7 @@ internal suspend fun PlayerManager.getQQMusicAudioUrl(
         return@withContext SongUrlResult.Failure
     }
     try {
-        val preferredQuality = effectiveQqMusicQuality()
+        val preferredQuality = trafficAwarePlaybackQuality.effectiveQqMusicQuality()
         val stream = qqMusicClient.getPlaybackStream(
             songMid = songMid,
             mediaMid = song.subAudioId,
@@ -136,7 +136,7 @@ internal suspend fun PlayerManager.getQQMusicAudioUrl(
             isPreviewClip = stream.isPreviewClip
         )
         if (stream.isPreviewClip && qqMusicAutoSourceSwitchEnabled) {
-            tryResolveQqMusicAutoBiliSource(song)?.let {
+            neteaseFallbackResolver.tryResolveQqMusicAutoBiliSource(song)?.let {
                 return@withContext it
             }
         }
@@ -145,7 +145,7 @@ internal suspend fun PlayerManager.getQQMusicAudioUrl(
         if (error is CancellationException) throw error
         NPLogger.e("NERI-PlayerManager", "Failed to get QQ Music play url: mid=$songMid", error)
         if (qqMusicAutoSourceSwitchEnabled) {
-            tryResolveQqMusicAutoBiliSource(song)?.let {
+            neteaseFallbackResolver.tryResolveQqMusicAutoBiliSource(song)?.let {
                 return@withContext it
             }
         }
