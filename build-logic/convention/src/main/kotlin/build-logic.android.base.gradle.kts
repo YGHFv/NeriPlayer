@@ -4,6 +4,7 @@ import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.tasks.testing.Test
+import com.android.build.api.dsl.TestExtension
 
 plugins {
     id("com.android.base")
@@ -39,4 +40,9 @@ tasks.withType<Test>().configureEach {
             .orElse("https://maven.aliyun.com/repository/public")
             .get()
     )
+}
+
+extensions.findByType(TestExtension::class)?.run {
+    configureAndroidBase()
+    defaultConfig.targetSdk = Version.targetSdk
 }
