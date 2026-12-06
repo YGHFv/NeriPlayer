@@ -13,8 +13,13 @@ import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.network.http.parsing.parseRawCookieText
 import moe.ouom.neriplayer.data.model.qqmusic.auth.QQMusicAuthBundle
 import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
+import moe.ouom.neriplayer.platform.bilibili.auth.BiliCookieRepository
+import moe.ouom.neriplayer.platform.netease.auth.NeteaseCookieRepository
 
-class DebugCookieImportReceiver : BroadcastReceiver() {
+class DebugCookieImportReceiver(
+    private val biliCookieRepo: () -> BiliCookieRepository = { AppContainer.biliCookieRepo },
+    private val neteaseCookieRepo: () -> NeteaseCookieRepository = { AppContainer.neteaseCookieRepo }
+) : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             when (intent.action) {
@@ -71,17 +76,17 @@ class DebugCookieImportReceiver : BroadcastReceiver() {
                     fail("missing SESSDATA")
                     return
                 }
-                AppContainer.biliCookieRepo.saveCookies(cookies)
+                biliCookieRepo().saveCookies(cookies)
                 succeed(platform, cookies.keys)
             }
 
             PLATFORM_NETEASE -> {
-                val validation = AppContainer.neteaseCookieRepo.validateCookies(cookies)
+                val validation = neteaseCookieRepo().validateCookies(cookies)
                 if (!validation.isAccepted) {
                     fail("invalid netease cookies")
                     return
                 }
-                if (!AppContainer.neteaseCookieRepo.saveCookies(validation.sanitizedCookies)) {
+                if (!neteaseCookieRepo().saveCookies(validation.sanitizedCookies)) {
                     fail(PERSISTENCE_FAILURE)
                     return
                 }
@@ -126,13 +131,13 @@ class DebugCookieImportReceiver : BroadcastReceiver() {
                 ?.lowercase()
                 .orEmpty()
         ) {
-            PLATFORM_BILI -> AppContainer.biliCookieRepo.clear()
-            PLATFORM_NETEASE -> AppContainer.neteaseCookieRepo.clear()
+            PLATFORM_BILI -> biliCookieRepo().clear()
+            PLATFORM_NETEASE -> neteaseCookieRepo().clear()
             PLATFORM_YOUTUBE -> AppContainer.youtubeAuthRepo.clear()
             PLATFORM_QQ_MUSIC -> AppContainer.qqMusicAuthRepo.clear()
             PLATFORM_ALL, "" -> {
-                AppContainer.biliCookieRepo.clear()
-                AppContainer.neteaseCookieRepo.clear()
+                biliCookieRepo().clear()
+                neteaseCookieRepo().clear()
                 AppContainer.youtubeAuthRepo.clear()
                 AppContainer.qqMusicAuthRepo.clear()
             }
