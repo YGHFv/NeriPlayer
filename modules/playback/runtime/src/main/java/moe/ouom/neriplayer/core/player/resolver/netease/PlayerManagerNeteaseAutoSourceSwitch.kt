@@ -27,13 +27,13 @@ internal suspend fun PlayerManager.tryResolveNeteaseAutoBiliSource(
     deferAlternates: Boolean = false,
     failedCandidate: String? = null
 ): SongUrlResult.Success? = resolveAutoBiliSource(
-    song, "Netease", neteaseAutoSourceSwitchEnabled, deferAlternates, failedCandidate
+    song, "Netease", playerPreferences.quality.neteaseAutoSourceSwitchEnabled, deferAlternates, failedCandidate
 )
 
 internal suspend fun PlayerManager.tryResolveQqMusicAutoBiliSource(
     song: SongItem
 ): SongUrlResult.Success? = resolveAutoBiliSource(
-    song, "QQ Music", qqMusicAutoSourceSwitchEnabled
+    song, "QQ Music", playerPreferences.quality.qqMusicAutoSourceSwitchEnabled
 )
 
 private suspend fun PlayerManager.resolveAutoBiliSource(

@@ -47,7 +47,7 @@ internal object PlayerManagerPlaybackQualityPort : PlaybackQualityPort {
                 fallbackSeekPositionMs = positionMs,
                 // USB 重配置保留的恢复意图不能让音质刷新提前恢复播放
                 resumePlaybackAfterRefresh = manager.player.playWhenReady || manager.player.isPlaying,
-                resumedPlaybackCommandSource = manager.activePlaybackCommandSource
+                resumedPlaybackCommandSource = manager.playbackAttempt.commandSource
             )
         }
     }
