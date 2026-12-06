@@ -351,6 +351,7 @@ class AutoSettingsGeneratedTest {
         assertEquals("storage", AutoSettingsSections.storage)
         assertEquals("backup", AutoSettingsSections.backup)
         assertEquals("playback", AutoSettingsSections.playback)
+        assertEquals("appUpdate", AutoSettingsSections.appUpdate)
     }
 
     @Test
@@ -372,7 +373,8 @@ class AutoSettingsGeneratedTest {
                 AutoSettingsSections.trafficManagement,
                 AutoSettingsSections.storage,
                 AutoSettingsSections.backup,
-                AutoSettingsSections.playback
+                AutoSettingsSections.playback,
+                AutoSettingsSections.appUpdate
             ),
             sectionKeys
         )
