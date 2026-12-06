@@ -6,7 +6,6 @@ import moe.ouom.neriplayer.core.player.MAX_CONSECUTIVE_FAILURES
 import moe.ouom.neriplayer.data.model.server.isServerSong
 
 import moe.ouom.neriplayer.core.player.host.PlayerDependencies
-import moe.ouom.neriplayer.core.player.network.holdPlaybackForNetworkIfOffline
 import moe.ouom.neriplayer.core.player.network.isPlaybackNetworkUsable
 import moe.ouom.neriplayer.core.player.host.PlayerDownloadAccess
 import moe.ouom.neriplayer.core.player.runtime.source.retrySongUrlResolution
@@ -104,7 +103,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
         song, forceRefresh, currentMedia.mediaUrl.value,
         playbackRequestTokenOverride ?: playbackRequestToken, debugStackHint()
     )
-    val initialListenTogetherFallback = listenTogetherFallbackResult(song)
+    val initialListenTogetherFallback = listenTogetherStreams.listenTogetherFallbackResult(song)
     val suppressListenTogetherResolverErrors = shouldSuppressListenTogetherResolverError(
         listenerAudioLinkSharingActive = listenTogetherGate.isAudioLinkFallbackEnabled(),
         controllerLinkConfirmedUnavailable =
@@ -174,7 +173,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
         return mergeListenTogetherFallbackResult(
             localResult = localResult,
             listenTogetherFallback = initialListenTogetherFallback,
-            preferredQualityKey = listenTogetherPreferredQualityKey(song)
+            preferredQualityKey = listenTogetherStreams.listenTogetherPreferredQualityKey(song)
         )
     }
     if (
@@ -205,7 +204,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
         return mergeListenTogetherFallbackResult(
             localResult = primaryCachedResult,
             listenTogetherFallback = initialListenTogetherFallback,
-            preferredQualityKey = listenTogetherPreferredQualityKey(song)
+            preferredQualityKey = listenTogetherStreams.listenTogetherPreferredQualityKey(song)
         )
     }
     val fallbackNormalYouTubeCached = if (isYouTubeTrack && effectiveYouTubePreferM4a && !forceRefresh) {
@@ -228,7 +227,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
         return mergeListenTogetherFallbackResult(
             localResult = fallbackNormalYouTubeCached,
             listenTogetherFallback = initialListenTogetherFallback,
-            preferredQualityKey = listenTogetherPreferredQualityKey(song)
+            preferredQualityKey = listenTogetherStreams.listenTogetherPreferredQualityKey(song)
         )
     }
     if (!forceRefresh && allowGenericPrefetchCache && !isYouTubeTrack) {
@@ -237,7 +236,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
             return mergeListenTogetherFallbackResult(
                 localResult = prefetchedResult,
                 listenTogetherFallback = initialListenTogetherFallback,
-                preferredQualityKey = listenTogetherPreferredQualityKey(song)
+                preferredQualityKey = listenTogetherStreams.listenTogetherPreferredQualityKey(song)
             )
         }
     }
@@ -296,11 +295,11 @@ internal suspend fun PlayerManager.resolveSongUrl(
         }
     }
 
-    val listenTogetherFallback = listenTogetherFallbackResult(song)
+    val listenTogetherFallback = listenTogetherStreams.listenTogetherFallbackResult(song)
     val resolvedResult = mergeListenTogetherFallbackResult(
         localResult = result,
         listenTogetherFallback = listenTogetherFallback,
-        preferredQualityKey = listenTogetherPreferredQualityKey(song)
+        preferredQualityKey = listenTogetherStreams.listenTogetherPreferredQualityKey(song)
     )
     if (listenTogetherFallback != null) {
         val localCandidateCount = (result as? SongUrlResult.Success)
@@ -498,7 +497,7 @@ private suspend fun PlayerManager.resolveNeteaseListenTogetherShareableStreams(
     for (qualityGroup in qualityGroups) {
         if (streamUrls.size >= MAX_LISTEN_TOGETHER_STREAM_URL_CANDIDATES || (firstQualityOnly && streamUrls.isNotEmpty())) break
         for (requestedQuality in qualityGroup) {
-            val parsed = resolveNeteaseListenTogetherPlaybackResponse(song, requestedQuality) ?: continue
+            val parsed = listenTogetherStreams.resolveNeteaseListenTogetherPlaybackResponse(song, requestedQuality) ?: continue
             when (parsed) {
                 is NeteasePlaybackResponseParser.PlaybackResult.Success -> {
                     if (parsed.notice == NeteasePlaybackResponseParser.Notice.PREVIEW_CLIP) {
@@ -978,7 +977,7 @@ internal fun PlayerManager.refreshCurrentSongUrlImpl(
             mainScope.launch {
                 gate.runMutation {
                     clearPendingSeekPosition()
-                    if (resumePlaybackAfterRefresh && holdPlaybackForNetworkIfOffline("refresh_cooldown")) {
+                    if (resumePlaybackAfterRefresh && networkResume.holdPlaybackForNetworkIfOffline("refresh_cooldown")) {
                         return@runMutation
                     }
                     playbackAttempt.recordPlayFailure()
@@ -1139,7 +1138,7 @@ private suspend fun PlayerManager.handleRefreshResult(
                 var held = false
                 withContext(Dispatchers.Main) {
                     refreshSideEffectGate(request, song).runMutation {
-                        held = holdPlaybackForNetworkIfOffline("refresh_failed:${semantics.reason}")
+                        held = networkResume.holdPlaybackForNetworkIfOffline("refresh_failed:${semantics.reason}")
                     }
                 }
                 if (held) return
@@ -1257,7 +1256,7 @@ private suspend fun PlayerManager.applyResolvedMediaItem(
     if (!gate.runMutation { currentMedia.publishMediaUrl(selectedUrl) }) return false
     if (!gate.runMutation { currentMedia.publishAudioInfo(selectedAudioInfo) }) return false
     if (!gate.runMutation { currentMedia.markResolvedAt(SystemClock.elapsedRealtime()) }) return false
-    if (!gate.runSuspendingMutation { persistState() }) return false
+    if (!gate.runSuspendingMutation { statePersistence.persistStateImpl() }) return false
 
     var applied = false
     withContext(Dispatchers.Main) {
