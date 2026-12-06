@@ -966,10 +966,7 @@ class ExploreViewModel @JvmOverloads constructor(
                 updateSearchStateIfCurrent(requestVersion, SearchSource.NETEASE) {
                     it.copy(
                         searching = false,
-                        searchError = feedbackText(
-                            CoreCommonR.string.error_netease_search,
-                            e.message ?: feedbackText(CoreCommonR.string.github_sync_failed_message)
-                        ),
+                        searchError = searchErrorMessage(SearchSource.NETEASE, e),
                         searchResults = emptyList(),
                         searchItems = emptyList(),
                         searchHasMore = false,
@@ -1622,6 +1619,7 @@ class ExploreViewModel @JvmOverloads constructor(
         return when (source) {
             SearchSource.NETEASE -> feedbackText(CoreCommonR.string.error_netease_search, fallback)
             SearchSource.QQ_MUSIC -> feedbackText(CoreCommonR.string.error_qq_music_search, fallback)
+            SearchSource.NETEASE -> feedbackText(CoreCommonR.string.error_netease_search, neteaseSearchFailureReason(error))
             SearchSource.BILIBILI -> feedbackText(CoreCommonR.string.error_bilibili_search, fallback)
             SearchSource.YOUTUBE_MUSIC -> feedbackText(CoreCommonR.string.error_youtube_search, fallback)
             SearchSource.LINK_RECOGNITION -> feedbackText(CoreCommonR.string.error_link_recognition, fallback)
