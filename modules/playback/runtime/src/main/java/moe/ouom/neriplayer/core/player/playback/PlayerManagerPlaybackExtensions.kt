@@ -65,12 +65,10 @@ import moe.ouom.neriplayer.core.player.presentation.skip.resolveBiliSkipSegmentP
 import moe.ouom.neriplayer.core.player.audio.wake.PlaybackTransitionWakeLock
 import moe.ouom.neriplayer.core.player.resolver.youtube.YouTubeSeekRefreshPolicy
 import moe.ouom.neriplayer.core.player.service.AudioPlayerService
-import moe.ouom.neriplayer.core.player.url.cancelUrlRefreshIfNotReusableForPendingLoad
 import moe.ouom.neriplayer.core.player.url.allowsCustomCacheKey
+import moe.ouom.neriplayer.core.player.url.resolve.isDirectStreamUrl
 import moe.ouom.neriplayer.core.player.url.mergeListenTogetherFallbackResult
-import moe.ouom.neriplayer.core.player.url.resolveSongUrl
 import moe.ouom.neriplayer.core.player.url.resolvePlaybackAudioInfoForListenTogetherStreamCandidate
-import moe.ouom.neriplayer.core.player.url.youtubePlaybackRecoveryStrategyForSeek
 import moe.ouom.neriplayer.data.model.playback.usb.UsbExclusiveAudioPathState
 import moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathTracker
 import moe.ouom.neriplayer.core.player.playback.volume.shouldDeferAudioRouteMuteRestore
@@ -371,7 +369,7 @@ internal fun PlayerManager.playAtIndex(
         reason = "play_at_index"
     )
     maybeHydrateSongForPlayback(index, song, requestToken)
-    cancelUrlRefreshIfNotReusableForPendingLoad(
+    urlRefresher.cancelUrlRefreshIfNotReusableForPendingLoad(
         song = song,
         resumePositionMs = resolvedResumePositionMs,
         requestGeneration = requestToken,
@@ -385,7 +383,7 @@ internal fun PlayerManager.playAtIndex(
     enterPendingMediaLoad(resolvedResumePositionMs)
     playbackAttempt.attachPlayJob(ioScope.launch {
         try {
-        val localResult = resolveSongUrl(
+        val localResult = songUrlResolver.resolveSongUrl(
             song = song,
             deferNeteaseAutoBiliAlternates = playerPreferences.quality.neteaseAutoSourceSwitchEnabled && !startPaused &&
                 commandSource == PlaybackCommandSource.LOCAL && !isListenTogetherActive(),
@@ -861,7 +859,7 @@ internal fun PlayerManager.playImpl(
                 ageMs >= MEDIA_URL_STALE_MS ||
                 YouTubeSeekRefreshPolicy.shouldRefreshUrlBeforeResume(song, url)
             ) {
-                refreshCurrentSongUrl(
+                urlRefresher.refreshCurrentSongUrlImpl(
                     resumePositionMs = player.currentPosition,
                     allowFallback = false,
                     reason = "stale_resume",
