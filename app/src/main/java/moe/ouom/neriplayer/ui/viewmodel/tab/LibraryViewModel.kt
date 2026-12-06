@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.bilibili.collection.FavFolder
+import moe.ouom.neriplayer.platform.bilibili.api.auth.biliLoginAccountMid
 import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicLibraryPlaylist
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.platform.youtube.settings.YouTubeContentSettings
@@ -74,6 +75,8 @@ data class LibraryUiState(
     val qqMusicError: String? = null,
     val qqMusicWarning: String? = null,
     val qqMusicLoggedIn: Boolean = false,
+    /** 已登录且拿到 mid 的 B 站账号, 稍后再看入口按它展示 */
+    val biliAccountMid: Long? = null,
     val neteaseRefreshing: Boolean = false,
     val youtubeMusicRefreshing: Boolean = false,
     val biliRefreshing: Boolean = false,
@@ -97,7 +100,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         LibraryUiState(
             localPlaylists = localRepo.playlists.value,
             neteaseLoggedIn = neteaseCookieRepo.getCookiesOnce()["MUSIC_U"]
-                ?.takeIf { it.isNotBlank() } != null
+                ?.takeIf { it.isNotBlank() } != null,
+            biliAccountMid = biliLoginAccountMid(biliCookieRepo.getCookiesOnce())
         )
     )
     val uiState: StateFlow<LibraryUiState> = _uiState
@@ -194,6 +198,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         // Bilibili
         viewModelScope.launch {
             biliCookieRepo.cookieFlow.collect { cookies ->
+                val accountMid = biliLoginAccountMid(cookies)
+                if (_uiState.value.biliAccountMid != accountMid) {
+                    _uiState.update { it.copy(biliAccountMid = accountMid) }
+                }
                 if (!cookies["SESSDATA"].isNullOrBlank()) {
                     refreshBilibili()
                 } else {
