@@ -106,6 +106,7 @@ internal fun shouldRetryLocalPlaybackResolution(
             hasDownloadedSongCached(song) || hasRecentlyCompletedAudio(song) || isSongDownloadActive(song.stableKey())
         }
         LocalPlaybackReferenceResolution.NotIndexed,
+        is LocalPlaybackReferenceResolution.PermissionLost,
         is LocalPlaybackReferenceResolution.Playable -> false
     }
 }
