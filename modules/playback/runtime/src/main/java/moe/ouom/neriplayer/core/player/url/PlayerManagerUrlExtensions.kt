@@ -106,6 +106,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
     sideEffects: RefreshResolverSideEffects = RefreshResolverSideEffects(),
     allowGenericPrefetchCache: Boolean = true,
     playbackRequestTokenOverride: Long? = null,
+    deferNeteaseAutoBiliAlternates: Boolean = false,
     shouldApplyCacheMutation: () -> Boolean = { true }
 ): SongUrlResult {
     val serverSong = song.isServerSong()
@@ -158,6 +159,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
                     sideEffects = sideEffects,
                     allowGenericPrefetchCache = allowGenericPrefetchCache,
                     playbackRequestTokenOverride = playbackRequestTokenOverride,
+                    deferNeteaseAutoBiliAlternates = deferNeteaseAutoBiliAlternates,
                     shouldApplyCacheMutation = shouldApplyCacheMutation
                 )
             }
@@ -334,7 +336,8 @@ internal suspend fun PlayerManager.resolveSongUrl(
                 suppressError = suppressError,
                 sideEffects = resolverSideEffects,
                 allowLocalFallback = !shouldDeferNeteaseAlternateSources,
-                allowAutoBiliFallback = !shouldDeferNeteaseAlternateSources
+                allowAutoBiliFallback = !shouldDeferNeteaseAlternateSources,
+                deferAutoBiliAlternates = deferNeteaseAutoBiliAlternates && !isListenTogetherActive()
             )
         }
     }
@@ -926,7 +929,8 @@ internal fun PlayerManager.refreshCurrentSongUrlImpl(
     resumedPlaybackCommandSource: PlaybackCommandSource? = null,
     youtubeRecoveryStrategy: YouTubePlaybackRecoveryStrategy? = null,
     cacheKeyToInvalidateBeforeResolve: String? = null,
-    allowLocalSongRecovery: Boolean = false
+    allowLocalSongRecovery: Boolean = false,
+    failedNeteaseAutoBiliCandidateId: String? = null
 ) {
     val song = _currentSongFlow.value ?: return
     if (isLocalSong(song) && !allowLocalSongRecovery) return
@@ -950,7 +954,8 @@ internal fun PlayerManager.refreshCurrentSongUrlImpl(
         resumePlaybackAfterRefresh = resumePlaybackAfterRefresh,
         resumedPlaybackCommandSource = resumedPlaybackCommandSource,
         youtubeRecoveryStrategy = youtubeRecoveryStrategy,
-        cacheKeyToInvalidateBeforeResolve = cacheKeyToInvalidateBeforeResolve
+        cacheKeyToInvalidateBeforeResolve = cacheKeyToInvalidateBeforeResolve,
+        failedNeteaseAutoBiliCandidateId = failedNeteaseAutoBiliCandidateId
     )
     val now = SystemClock.elapsedRealtime()
     if (urlRefreshController.currentSemantics() == null &&
@@ -1056,14 +1061,20 @@ private suspend fun PlayerManager.runRefreshOperation(
                 shouldApplyMutation = { canApplyRefreshResult(request, song) }
             )
         }
-        val result = resolveSongUrl(
-            song = song,
-            forceRefresh = isYouTubeMusicTrack(song),
-            youtubeRecoveryStrategy = semantics.youtubeRecoveryStrategy,
-            sideEffects = RefreshResolverSideEffects(refreshSideEffectGate(request, song)),
-            playbackRequestTokenOverride = semantics.requestGeneration,
-            shouldApplyCacheMutation = { canApplyRefreshResult(request, song) }
-        )
+        val failedBiliMatch = semantics.failedNeteaseAutoBiliCandidateId
+        val result = if (failedBiliMatch != null) {
+            tryResolveNeteaseAutoBiliSource(song, failedCandidate = failedBiliMatch)
+                ?: SongUrlResult.Failure
+        } else {
+            resolveSongUrl(
+                song = song,
+                forceRefresh = isYouTubeMusicTrack(song),
+                youtubeRecoveryStrategy = semantics.youtubeRecoveryStrategy,
+                sideEffects = RefreshResolverSideEffects(refreshSideEffectGate(request, song)),
+                playbackRequestTokenOverride = semantics.requestGeneration,
+                shouldApplyCacheMutation = { canApplyRefreshResult(request, song) }
+            )
+        }
         deferred.complete(result)
         handleRefreshResult(request, song, result)
     } catch (error: CancellationException) {
@@ -1215,7 +1226,8 @@ private fun buildRefreshRequestSemantics(
     resumePlaybackAfterRefresh: Boolean,
     resumedPlaybackCommandSource: PlaybackCommandSource?,
     youtubeRecoveryStrategy: YouTubePlaybackRecoveryStrategy? = null,
-    cacheKeyToInvalidateBeforeResolve: String? = null
+    cacheKeyToInvalidateBeforeResolve: String? = null,
+    failedNeteaseAutoBiliCandidateId: String? = null
 ) = RefreshRequestSemantics(
     songKey = songKey,
     requestGeneration = requestGeneration,
@@ -1227,7 +1239,8 @@ private fun buildRefreshRequestSemantics(
     reason = reason,
     resumedPlaybackCommandSource = resumedPlaybackCommandSource,
     youtubeRecoveryStrategy = youtubeRecoveryStrategy,
-    cacheKeyToInvalidateBeforeResolve = cacheKeyToInvalidateBeforeResolve
+    cacheKeyToInvalidateBeforeResolve = cacheKeyToInvalidateBeforeResolve,
+    failedNeteaseAutoBiliCandidateId = failedNeteaseAutoBiliCandidateId
 )
 
 private suspend fun PlayerManager.applyResolvedMediaItem(

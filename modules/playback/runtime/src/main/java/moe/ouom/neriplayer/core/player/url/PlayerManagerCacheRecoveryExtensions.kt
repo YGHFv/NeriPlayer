@@ -303,7 +303,8 @@ internal suspend fun PlayerManager.getNeteaseSongUrl(
     sideEffects: RefreshResolverSideEffects = RefreshResolverSideEffects(),
     allowLocalFallback: Boolean = true,
     allowPreviewFallback: Boolean = true,
-    allowAutoBiliFallback: Boolean = true
+    allowAutoBiliFallback: Boolean = true,
+    deferAutoBiliAlternates: Boolean = false
 ): SongUrlResult = withContext(Dispatchers.IO) {
     try {
         val effectiveQuality = effectiveNeteaseQuality()
@@ -313,11 +314,12 @@ internal suspend fun PlayerManager.getNeteaseSongUrl(
         var requiresLogin = false
 
         for ((index, quality) in qualityCandidates.withIndex()) {
+            val startedAtMs = SystemClock.elapsedRealtime()
             val resp = neteaseClient.getSongDownloadUrl(
                 song.id,
                 level = quality
             )
-            NPLogger.d("NERI-PlayerManager", "id=${song.id}, level=$quality, resp=$resp")
+            NPLogger.d("NERI-PlayerManager", "Netease playback lookup: id=${song.id}, level=$quality, elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs}")
 
             when (val parsed = NeteasePlaybackResponseParser.parsePlayback(resp, song.durationMs)) {
                 is NeteasePlaybackResponseParser.PlaybackResult.RequiresLogin -> {
@@ -399,7 +401,7 @@ internal suspend fun PlayerManager.getNeteaseSongUrl(
                 }
             }
             if (allowAutoBiliFallback) {
-                tryResolveNeteaseAutoBiliSource(song, sideEffects)?.let {
+                tryResolveNeteaseAutoBiliSource(song, deferAlternates = deferAutoBiliAlternates)?.let {
                     return@withContext it
                 }
             }
@@ -490,7 +492,7 @@ internal suspend fun PlayerManager.getQQMusicAudioUrl(
             isPreviewClip = stream.isPreviewClip
         )
         if (stream.isPreviewClip && qqMusicAutoSourceSwitchEnabled) {
-            tryResolveQqMusicAutoBiliSource(song, sideEffects)?.let {
+            tryResolveQqMusicAutoBiliSource(song)?.let {
                 return@withContext it
             }
         }
@@ -499,7 +501,7 @@ internal suspend fun PlayerManager.getQQMusicAudioUrl(
         if (error is CancellationException) throw error
         NPLogger.e("NERI-PlayerManager", "Failed to get QQ Music play url: mid=$songMid", error)
         if (qqMusicAutoSourceSwitchEnabled) {
-            tryResolveQqMusicAutoBiliSource(song, sideEffects)?.let {
+            tryResolveQqMusicAutoBiliSource(song)?.let {
                 return@withContext it
             }
         }
