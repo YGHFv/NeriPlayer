@@ -1712,7 +1712,7 @@ fun NowPlayingScreen(
                                         controlsAtBottom = nowPlayingControlsAtBottom,
                                         progressAtBottom = nowPlayingProgressAtBottom,
                                         topBar = if (phoneLandscape) coverBackBar else coverTopBar,
-                                        cover = { modifier -> coverPanel(modifier, 420.dp) },
+                                        cover = { coverPanel(it, resolveNowPlayingWideCoverMaxSize(tabletLandscape, immersiveMode)) },
                                         identity = trackIdentity,
                                         progress = nowPlayingProgressSection,
                                         controls = mainPlaybackControls,
