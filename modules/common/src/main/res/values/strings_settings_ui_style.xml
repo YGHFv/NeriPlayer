@@ -34,4 +34,7 @@
     <string name="settings_page_lyrics_desc">歌词外观、歌词来源与默认偏移</string>
     <string name="settings_page_external_lyrics">悬浮与外部歌词</string>
     <string name="settings_page_external_lyrics_desc">悬浮歌词、状态栏、灵动岛与蓝牙歌词</string>
+    <string name="home_reorder_section">调整%1$s的位置</string>
+    <string name="home_move_up">上移</string>
+    <string name="home_move_down">下移</string>
 </resources>

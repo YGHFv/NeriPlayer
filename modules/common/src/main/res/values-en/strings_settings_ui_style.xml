@@ -34,4 +34,7 @@
     <string name="settings_page_lyrics_desc">Lyric appearance, sources and default offsets</string>
     <string name="settings_page_external_lyrics">Floating &amp; external lyrics</string>
     <string name="settings_page_external_lyrics_desc">Floating lyrics, status bar, islands and Bluetooth lyrics</string>
+    <string name="home_reorder_section">Reorder %1$s</string>
+    <string name="home_move_up">Move up</string>
+    <string name="home_move_down">Move down</string>
 </resources>
