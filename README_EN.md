@@ -208,7 +208,7 @@ See the [API contract](docs/music-server-api.md) for protocol and client behavio
 
 ## Getting Started
 
-### a. Download a Release build (recommended)
+### a. Download the stable release (recommended)
 
 Go to [GitHub Releases](https://github.com/YGHFv/NeriPlayer/releases) and download the APK matching your device architecture:
 
@@ -224,7 +224,7 @@ Go to [GitHub Releases](https://github.com/YGHFv/NeriPlayer/releases) and downlo
 > the manual Release workflow remains available for republishing or verification.
 > Maintainers can find signing setup in [.github/RELEASE_SIGNING.md](./.github/RELEASE_SIGNING.md).
 
-### b. Download a CI build
+### b. Download a Nightly prerelease
 
 1. Go to [GitHub Actions](https://github.com/YGHFv/NeriPlayer/actions), download the Artifacts from the latest successful build, and extract them.
 2. Or visit [NeriPlayer CI Builds](https://t.me/neriplayer_ci).
@@ -232,7 +232,7 @@ Go to [GitHub Releases](https://github.com/YGHFv/NeriPlayer/releases) and downlo
 > Pushes to `master` in the canonical repository publish signed `arm64-v8a`, `armeabi-v7a`,
 > `x86`, and `x86_64` APKs. Pull requests and forks only produce unsigned verification builds.
 
-### c. Local build
+### d. Local build
 
 1. Clone the repository and initialize submodules:
    ```bash
@@ -480,7 +480,7 @@ the commit history.
 
 ## Contributing, Support, and License
 
-- **Contributing**: read [CONTRIBUTING_EN.md](./CONTRIBUTING_EN.md) first. Core playback, local data, sync, and recovery paths are maintained first, and Releases are pushed manually in feature batches.
+- **Contributing**: read [CONTRIBUTING_EN.md](./CONTRIBUTING_EN.md) first. Core playback, local data, sync, and recovery paths are maintained first, and stable releases are published manually in feature batches.
 - **Support**: donations are not accepted; issues, pull requests, and shared usage feedback are welcome.
 - **License**: NeriPlayer is released under **GPL-3.0**. You may use, modify, and distribute it, and modified distributions must stay under GPL-3.0. Full terms are in [LICENSE](./LICENSE).
 - **Native source license**: the [native source license note](./modules/native/src/main/cpp/README.md) grants an alternative license with attribution conditions for the NeriPlayer-owned native sources it lists. Third-party sources and unlisted content are excluded.
