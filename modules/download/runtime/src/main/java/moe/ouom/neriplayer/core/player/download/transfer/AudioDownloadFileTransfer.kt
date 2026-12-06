@@ -24,6 +24,7 @@ import okio.BufferedSource
 import okio.buffer
 import okio.sink
 import moe.ouom.neriplayer.core.download.WorkingResumeFingerprint
+import moe.ouom.neriplayer.core.download.storage.operation.lifecycle.readWorkingResumeFingerprint
 
 internal fun shouldTryNextDownloadMirror(
     error: Throwable,
@@ -210,7 +211,7 @@ internal class AudioDownloadFileTransfer(
 
         val startNs = System.nanoTime()
         var resumedBytes = workingFileBytes(destFile)
-        val resumeFingerprint = ManagedDownloadStorage.readWorkingResumeFingerprint(destFile)
+        val resumeFingerprint = readWorkingResumeFingerprint(destFile)
         if (
             resumedBytes > 0L &&
             AudioDownloadTransferPolicy.shouldDiscardWorkingFileForResume(
@@ -535,7 +536,7 @@ internal class AudioDownloadFileTransfer(
         )
 
         var resumedBytes = workingFileBytes(destFile)
-        val resumeFingerprint = ManagedDownloadStorage.readWorkingResumeFingerprint(destFile)
+        val resumeFingerprint = readWorkingResumeFingerprint(destFile)
         if (
             resumedBytes > 0L &&
             AudioDownloadTransferPolicy.shouldDiscardWorkingFileForResume(
@@ -788,7 +789,7 @@ internal class AudioDownloadFileTransfer(
     ): ChunkDownloadResult {
         val effectiveFingerprint = AudioDownloadTransferPolicy.resolveLatestResumeFingerprint(
             fallback = resumeFingerprint,
-            latest = ManagedDownloadStorage.readWorkingResumeFingerprint(destFile)
+            latest = readWorkingResumeFingerprint(destFile)
         )
         val chunkRequest = AudioDownloadTransferPolicy.buildChunkResumeRequest(
             request = request,

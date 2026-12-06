@@ -30,6 +30,8 @@ import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeStreamRequ
 import moe.ouom.neriplayer.platform.youtube.media.isYouTubeMusicSong
 import moe.ouom.neriplayer.data.model.qqmusic.auth.QQMusicAuthBundle
 import okhttp3.Request
+import moe.ouom.neriplayer.core.download.storage.operation.lifecycle.findWorkingFileForResume
+import moe.ouom.neriplayer.core.download.storage.operation.lifecycle.saveWorkingResumeMetadata
 
 internal class AudioDownloadAttemptPreparation(
     private val cancellation: AudioDownloadCancellation,
@@ -121,7 +123,7 @@ internal class AudioDownloadAttemptPreparation(
             totalBytes = resolved.contentLength ?: 0L
         )
         if (state.tempFile == null) {
-            state.tempFile = ManagedDownloadStorage.findWorkingFileForResume(
+            state.tempFile = findWorkingFileForResume(
                 context = context,
                 songKey = songKey
             )
@@ -256,7 +258,7 @@ internal class AudioDownloadAttemptPreparation(
             state.activeWorkingFileName = fileName
             state.activeTransportKind = transportKind
             val currentWorkingFile = requireNotNull(state.tempFile)
-            state.resumeMetadataAvailable = ManagedDownloadStorage.saveWorkingResumeMetadata(
+            state.resumeMetadataAvailable = saveWorkingResumeMetadata(
                 workingFile = currentWorkingFile,
                 song = workingSong,
                 operationId = effectiveOperationId
